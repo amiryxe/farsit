@@ -1,5 +1,5 @@
 /**
- * persian-slug — Persian → Finglish transliteration and URL slugs.
+ * parsislug — Persian → Finglish transliteration and URL slugs.
  * Offline, deterministic, zero dependencies.
  *
  *   transliterate('استقامت')        // "esteghamat"

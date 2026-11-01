@@ -1,6 +1,6 @@
-# persian-slug benchmark results
+# parsislug benchmark results
 
-Generated 2026-11-01T10:48:16.935Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T14:15:59.855Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -41,11 +41,11 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 114.3 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 20.4 µs/word · 49,080 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 108,658 words/s |
-| load: import dist/index.js (median of 7 fresh processes) | 1.9 ms |
-| load: first call incl. model decode (median) | 17.3 ms |
+| cold (first 1000 words, fresh JIT) | 17.6 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 20.2 µs/word · 49,490 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 108,015 words/s |
+| load: import dist/index.js (median of 7 fresh processes) | 1.8 ms |
+| load: first call incl. model decode (median) | 17.0 ms |
 
 ## Size
 
@@ -60,16 +60,16 @@ Every output and every gold string go through the same normalization before comp
 `strict`: lowercase, a–z only, aa→a, ee→i, oo→u, ou→u, q→gh, x→kh, w→v, ei→ey. `lenient`: strict + doubled letters collapsed + final vowel+h → vowel.
 Note: competitors that ship word lists (pinglish, persian-to-pinglish default lexicon, @pinooxhq) may contain test words; ours never saw these stems.
 
-pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 88.51% on those. On the other 3209 words pinglish scores **64.19%** vs persian-slug **68.62%**.
+pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 88.51% on those. On the other 3209 words pinglish scores **64.19%** vs parsislug **68.62%**.
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 67.69 | 68.63 | 72.73 | 21.4 | 146.8 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 46.9 | 7.2 KB |
+| parsislug (this) | 67.69 | 68.63 | 72.73 | 20.6 | 146.8 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 41.4 | 7.2 KB |
 | persian-to-pinglish 0.6.0 (no lexicon) | 28.28 | 28.72 | 33.05 | 41.4 | 7.2 KB |
-| pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 15.4 | 352.5 KB |
-| @pinooxhq/slug 0.2.0 toFinglish | 19.76 | 20.06 | 24.98 | 6.4 | 6.0 KB |
-| f2f 0.1.0 simplef2f | 18.59 | 18.80 | 22.81 | 1.3 | 1.1 KB |
+| pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 14.3 | 352.5 KB |
+| @pinooxhq/slug 0.2.0 toFinglish | 19.76 | 20.06 | 24.98 | 6.3 | 6.0 KB |
+| f2f 0.1.0 simplef2f | 18.59 | 18.80 | 22.81 | 1.4 | 1.1 KB |
 ## History
 
 | metric | e5a0561 (447 exceptions) | 9c51fc6 (447 exceptions) | now (30 function words only) |

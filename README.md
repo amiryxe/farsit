@@ -1,17 +1,23 @@
-# persian-slug
+# parsislug
 
 > تبدیل متن فارسی به فینگلیش و اسلاگ URL، کاملاً آفلاین و الگوریتمی: بدون هوش مصنوعی، بدون اینترنت و بدون فهرست لغات. خروجی هرگز `x` ندارد (خ=kh، ش=sh، چ=ch، ژ=zh، ق/غ=gh).
 
 Fast, offline, algorithmic **Persian → Finglish** transliteration and **URL slugs**. Zero runtime dependencies, ESM + CJS, fully typed, ~147 KB gzip including the model.
 
 ```ts
-import { transliterate, slugify, explain } from 'persian-slug';
+import { transliterate, slugify, explain } from 'parsislug';
 
 transliterate('استقامت در اصفهان');   // "esteghamat dar esfahan"
 slugify('آموزش برنامه‌نویسی ۱۴۰۳');    // "amuzesh-barnamenevisi-1403"
 transliterate('پارچه های زیبا');       // "parche haye ziba"   (phrase ezafe)
 transliterate('نسبتا');                // "nesbatan"            (implicit tanvin)
 explain('استقامت');                    // per-letter trace of every decision
+```
+
+## Install
+
+```sh
+npm install parsislug
 ```
 
 ## API

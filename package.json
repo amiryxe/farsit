@@ -1,5 +1,5 @@
 {
-  "name": "persian-slug",
+  "name": "parsislug",
   "version": "0.1.0",
   "description": "Fast, offline, algorithmic Persian → Latin (Finglish) transliteration and URL slugs. Zero dependencies, no AI, no network.",
   "type": "module",
@@ -36,12 +36,12 @@
     "pinglish",
     "romanization",
     "g2p",
-    "persian-slug",
     "url",
     "seo",
     "zero-dependency",
     "offline",
-    "typescript"
+    "typescript",
+    "parsislug"
   ],
   "scripts": {
     "build": "tsup && tsc -p tsconfig.build.json && node tools/dts.mjs",

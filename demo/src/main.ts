@@ -125,11 +125,16 @@ const STEPS: { title: string; text: string; art: string }[] = [
 ];
 $('steps').innerHTML = STEPS.map((s, i) => `<div class="step">${s.art}<div><h3><span class="n">${fa(i + 1)}</span>${s.title}</h3><p>${s.text}</p></div></div>`).join('');
 
+// measured 2026-11-01 (bench/RESULTS.md, tools/regress.ts) on Node 26, Apple Silicon
 const STATS: [string, string][] = [
-  ['67.6%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه)'],
+  ['67.6%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه‌ی آزمون، مرجع پاک‌شده)'],
   ['72.5%', 'همان دقت، وزن‌دار با بسامد'],
-  ['~31k', 'واژه‌ی یکتا در ثانیه (Node)'],
-  ['96 KB', 'حجم gzip، شامل مدل'],
+  ['59.2%', 'دقت دقیق با مرجع خام HomoRich (۶۵٫۳٪ وزن‌دار)'],
+  ['20 µs', 'برای هر واژه‌ی یکتا (~49k واژه در ثانیه)'],
+  ['~108k', 'واژه در ثانیه روی متن پیوسته'],
+  ['147 KB', 'حجم gzip، شامل مدل (۱۲۹ KB با brotli)'],
+  ['99/110', 'نمونه‌ی اسلاگ دست‌نویس · ۱۵/۱۶ عبارت'],
+  ['68.6% / 64.2%', 'ما در برابر pinglish روی ۳٬۲۰۹ واژه‌ی آزمونی که در فرهنگ لغت pinglish نیستند'],
   ['0', 'وابستگی زمان اجرا'],
 ];
 $('stats').innerHTML = STATS.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');

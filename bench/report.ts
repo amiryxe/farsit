@@ -34,7 +34,7 @@ function acc(f: (w: string) => string, norm: (s: string) => string = (s) => s) {
   for (let i = 0; i < test.length; i++) if (norm(f(test[i].word)) === norm(gold[i])) { ok++; wOk += wts[i]; }
   return { exact: (100 * ok) / test.length, weighted: (100 * wOk) / W };
 }
-md('# persian-slug benchmark results');
+md('# parsislug benchmark results');
 md();
 md(`Generated ${new Date().toISOString()} · Node ${process.version} · ${process.platform}/${process.arch}`);
 md();
@@ -134,7 +134,7 @@ if (args.includes('--competitors')) {
     .replace(/q/g, 'gh').replace(/x/g, 'kh').replace(/w/g, 'v').replace(/ei/g, 'ey').replace(/ghh/g, 'gh');
   const lenient = (s: string) => strict(s).replace(/([a-z])\1+/g, '$1').replace(/([aeiou])h$/, '$1');
   const systems: [string, (w: string) => string][] = [
-    ['persian-slug (this)', (w) => core.word(w).output],
+    ['parsislug (this)', (w) => core.word(w).output],
     [`persian-to-pinglish ${ver('persian-to-pinglish')} (default lexicon)`, (w) => p2p.toPinglish(w)],
     [`persian-to-pinglish ${ver('persian-to-pinglish')} (no lexicon)`, (w) => p2p.toPinglish(w, { useDefaultLexicon: false })],
     [`pinglish ${ver('pinglish')}`, (w) => pg(w)],
@@ -154,7 +154,7 @@ if (args.includes('--competitors')) {
   const sizes: Record<string, string> = {
     pinglish: pkgGz(['pinglish/index.js']), 'persian-to-pinglish': pkgGz(['persian-to-pinglish/dist/persian-to-pinglish.cjs.js']),
     '@pinooxhq': pkgGz(['@pinooxhq/slug/dist/index.js']), f2f: pkgGz(['f2f/lib/f2f.js']),
-    'persian-slug': existsSync('dist/index.js') ? (gzipSync(readFileSync('dist/index.js'), { level: 9 }).length / 1024).toFixed(1) + ' KB' : '?',
+    'parsislug': existsSync('dist/index.js') ? (gzipSync(readFileSync('dist/index.js'), { level: 9 }).length / 1024).toFixed(1) + ' KB' : '?',
   };
   const sizeOf = (n: string) => Object.entries(sizes).find(([k]) => n.startsWith(k))?.[1] ?? '?';
   {
@@ -165,7 +165,7 @@ if (args.includes('--competitors')) {
       else { outOk += +hit; ourOut += +(strict(core.word(e.word).output) === strict(gold[i])); }
     });
     const nOut = test.length - inPg;
-    md(`pinglish (352 KB gz) ships a large whole-word dictionary: ${inPg}/${test.length} (${pct((100 * inPg) / test.length)}%) test words appear verbatim in its table; it scores ${pct((100 * inOk) / inPg)}% on those. On the other ${nOut} words pinglish scores **${pct((100 * outOk) / nOut)}%** vs persian-slug **${pct((100 * ourOut) / nOut)}%**.`);
+    md(`pinglish (352 KB gz) ships a large whole-word dictionary: ${inPg}/${test.length} (${pct((100 * inPg) / test.length)}%) test words appear verbatim in its table; it scores ${pct((100 * inOk) / inPg)}% on those. On the other ${nOut} words pinglish scores **${pct((100 * outOk) / nOut)}%** vs parsislug **${pct((100 * ourOut) / nOut)}%**.`);
   }
   md();
   md('| system | strict % | lenient % | weighted strict % | µs/word | main file gz |');
