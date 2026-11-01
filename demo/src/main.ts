@@ -3,7 +3,7 @@ import { render } from '../../src/render';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = $<HTMLTextAreaElement>('input');
-const EXAMPLES = ['استقامت', 'اصفهان', 'کتاب‌های قدیمی', 'تحقیقات دانشگاه تهران', 'مُحَمَّد', 'می‌خواهم به شیراز بروم', 'آموزش برنامه‌نویسی', 'خوشحالم که آمدی', 'قیمت دلار ۱۴۰۳', 'مقایسه‌ی متفاوت'];
+const EXAMPLES = ['استقامت', 'اصفهان', 'کتاب‌های قدیمی شیراز', 'پارچه های زیبا', 'تحقیقات دانشگاه تهران', 'مستقیماً', 'مُحَمَّد', 'آموزش برنامه‌نویسی', 'خوشحالم که آمدی', 'قیمت دلار ۱۴۰۳', 'اخبار مختلف'];
 const SRC_FA: Record<string, string> = { model: 'مدل آماری', wazn: 'وزن', morphology: 'ریخت‌شناسی', diacritic: 'اعراب' };
 const fa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -11,7 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const ex = $('examples');
 for (const e of EXAMPLES) {
   const b = document.createElement('button');
-  b.textContent = e;
+  b.textContent = e; b.type = 'button';
   b.onclick = () => { input.value = e; update(); };
   ex.append(b);
 }
@@ -58,7 +58,13 @@ function update() {
 }
 input.addEventListener('input', update);
 document.querySelectorAll('.opts input').forEach((el) => el.addEventListener('input', update));
-$('copy').onclick = () => navigator.clipboard?.writeText($('out-slug').textContent ?? '');
+document.querySelectorAll<HTMLButtonElement>('button.copy').forEach((b) => {
+  b.onclick = async () => {
+    const text = b.dataset.copy ?? $(b.dataset.target!).textContent ?? '';
+    try { await navigator.clipboard.writeText(text); b.textContent = 'کپی شد ✓'; } catch { b.textContent = 'خطا'; }
+    setTimeout(() => { b.textContent = 'کپی'; }, 1400);
+  };
+});
 
 // ---------------- illustrated explanation ----------------
 const box = (x: number, y: number, w: number, h: number, fill: string, text: string, opts = '') =>

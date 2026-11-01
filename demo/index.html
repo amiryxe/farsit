@@ -8,36 +8,49 @@
 </head>
 <body>
   <header class="hero">
-    <div class="wrap">
-      <span class="badge">آفلاین · بدون وابستگی · بدون هوش مصنوعی</span>
-      <h1>parsislug</h1>
-      <p class="lead">تبدیل متن فارسی به فینگلیش و اسلاگ URL با یک الگوریتم سبک: نرمال‌سازی، ریخت‌شناسی، وزن‌های عربی و یک مدل آماری کوچک.</p>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="badge">آفلاین · بدون وابستگی · بدون هوش مصنوعی</span>
+        <h1 dir="ltr">parsislug</h1>
+        <p class="lead">فینگلیش و اسلاگ URL تمیز از متن فارسی؛ با یک الگوریتم سبک و سریع، کاملاً در مرورگر یا Node.</p>
+        <div class="install" dir="ltr"><code><span class="prompt">$</span> npm install parsislug</code><button class="copy" data-copy="npm install parsislug" aria-label="کپی دستور نصب">کپی</button></div>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="card playground">
+    <section class="card playground" aria-label="آزمایش زنده">
       <label class="lbl" for="input">متن فارسی</label>
-      <textarea id="input" rows="2" spellcheck="false">استقامت در سفر به اصفهان ۱۴۰۳</textarea>
-      <div class="examples" id="examples"></div>
+      <textarea id="input" rows="2" spellcheck="false">تقریباً همه‌ی خاطره‌های قشنگ مسافرت به شیراز ۱۴۰۳</textarea>
+      <div class="examples" id="examples" aria-label="نمونه‌ها"></div>
       <div class="outputs">
-        <div class="out"><span class="lbl">فینگلیش</span><code id="out-tr" dir="ltr"></code></div>
-        <div class="out"><span class="lbl">اسلاگ</span><code id="out-slug" dir="ltr"></code><button id="copy" class="ghost">کپی</button></div>
+        <div class="out"><span class="lbl">فینگلیش</span><code id="out-tr" dir="ltr" aria-live="polite"></code><button class="copy" data-target="out-tr" aria-label="کپی فینگلیش">کپی</button></div>
+        <div class="out slug"><span class="lbl">اسلاگ</span><code id="out-slug" dir="ltr" aria-live="polite"></code><button class="copy" data-target="out-slug" aria-label="کپی اسلاگ">کپی</button></div>
       </div>
       <details class="opts">
         <summary>تنظیمات و لایه‌ها</summary>
         <div class="optgrid">
-          <label>جداکننده <input id="sep" value="-" maxlength="3" dir="ltr" /></label>
-          <label>حداکثر طول <input id="maxlen" type="number" min="0" placeholder="—" dir="ltr" /></label>
-          <label><input id="longu" type="checkbox" /> «او» بلند = oo</label>
-          <label><input id="digits" type="checkbox" checked /> نگه‌داشتن اعداد</label>
-          <span class="sp"></span>
-          <label><input class="layer" data-layer="morphology" type="checkbox" checked /> ریخت‌شناسی</label>
-          <label><input class="layer" data-layer="wazn" type="checkbox" checked /> وزن عربی</label>
-          <label><input class="layer" data-layer="diacritics" type="checkbox" checked /> اعراب</label>
+          <fieldset><legend>اسلاگ</legend>
+            <label>جداکننده <input id="sep" value="-" maxlength="3" dir="ltr" /></label>
+            <label>حداکثر طول <input id="maxlen" type="number" min="0" placeholder="—" dir="ltr" /></label>
+            <label><input id="digits" type="checkbox" checked /> نگه‌داشتن اعداد</label>
+          </fieldset>
+          <fieldset><legend>نگارش</legend>
+            <label><input id="longu" type="checkbox" /> «او» بلند = oo</label>
+          </fieldset>
+          <fieldset><legend>لایه‌ها</legend>
+            <label><input class="layer" data-layer="morphology" type="checkbox" checked /> ریخت‌شناسی</label>
+            <label><input class="layer" data-layer="wazn" type="checkbox" checked /> وزن عربی</label>
+            <label><input class="layer" data-layer="diacritics" type="checkbox" checked /> اعراب</label>
+          </fieldset>
         </div>
       </details>
       <div class="timing" id="timing"></div>
+    </section>
+
+    <section>
+      <h2>در یک نگاه</h2>
+      <div class="stats" id="stats"></div>
     </section>
 
     <section>
@@ -55,9 +68,8 @@
       <div class="steps" id="steps"></div>
     </section>
 
-    <section class="card stats" id="stats"></section>
   </main>
-  <footer class="wrap muted">داده‌ی آموزش: HomoRich G2P (CC0) · فونت‌ها: وزیرمتن و استعداد (OFL) · کد: MIT</footer>
+  <footer class="wrap muted"><span dir="ltr">parsislug</span> · داده‌ی آموزش: HomoRich G2P (CC0) · فونت‌ها: وزیرمتن و استعداد (OFL) · کد: MIT</footer>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
