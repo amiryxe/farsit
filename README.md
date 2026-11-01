@@ -1,4 +1,18 @@
-# farsit
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amiryxe/farsit/main/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/amiryxe/farsit/main/assets/logo.svg" alt="farsit" width="300">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/farsit"><img src="https://img.shields.io/npm/v/farsit?color=0f766e" alt="npm version"></a>
+  <a href="https://bundlephobia.com/package/farsit"><img src="https://img.shields.io/bundlephobia/minzip/farsit?color=0f766e&label=gzip" alt="gzip size"></a>
+  <a href="https://github.com/amiryxe/farsit/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/farsit?color=0f766e" alt="license"></a>
+  <img src="https://img.shields.io/badge/dependencies-0-0f766e" alt="zero dependencies">
+</p>
+
+<p align="center"><a href="https://amiryxe.github.io/farsit/"><b>Live demo →</b></a></p>
 
 **Accurate Persian → Finglish transliteration. No AI, no dictionary, zero deps. Slugs included.**
 
