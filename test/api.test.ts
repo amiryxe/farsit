@@ -10,6 +10,7 @@ describe('headline words', () => {
 
 describe('implicit tanvin (structural, no word list)', () => {
   const yes: [string, string][] = [
+    ['بدون', 'bedun'], ['مدرسه', 'madrese'], ['مردم', 'mardom'], ['تجربه', 'tajrobe'], // wazn must not override a confident free reading
     ['صراحتا', 'sarahatan'], ['نسبتا', 'nesbatan'], ['عمدتا', 'omdatan'], ['نهایتا', 'nahayatan'], ['حقیقتا', 'haghighatan'], ['طبیعتا', 'tabiatan'], // ta marbuta
     ['ضمنا', 'zemnan'], ['شخصا', 'shakhsan'], ['قطعا', 'ghatan'], ['بعدا', 'badan'], ['قبلا', 'ghablan'], ['فعلا', 'felan'], ['حتما', 'hatman'], ['اصلا', 'aslan'], // فَعل
     ['واقعا', 'vaghean'], ['ظاهرا', 'zaheran'], ['دائما', 'daeman'], ['اخیرا', 'akhiran'], ['اساسا', 'asasan'], ['عموما', 'omuman'], ['دقیقا', 'daghighan'], // فاعل/فعیل/فعال/فعول

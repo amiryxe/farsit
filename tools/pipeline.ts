@@ -12,7 +12,7 @@ import { constraintsFor } from '../src/core';
 import type { Entry } from './data';
 import { DEFAULT_OPTIONS, learnModel, type LearnOptions } from './learn-model';
 
-const MARGINS = [0, 1, 2, 3, 4, 6, 9, 1e9];
+const MARGINS = [0, 1, 2, 3, 4, 6, 9, 12, 16, 20, 30, 1e9];
 export const ok = (out: string, phon: string) => out === render(phon);
 
 export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFAULT_OPTIONS, log = false): CoreData {

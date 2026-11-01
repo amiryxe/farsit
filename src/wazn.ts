@@ -50,7 +50,7 @@ export const WAZNS: readonly Wazn[] = [
   { name: 'افعال', form: 'افعال', labels: ['?a', '*', '*', 'A', '*'], brokenPlural: true },
   { name: 'اِفعال', form: 'افعال', labels: ['?e', '*', '*', 'A', '*'] },
   { name: 'تفعیله', form: 'تفعیله', labels: ['ta', '*', '*', 'i', '*', 'e'] },
-  { name: 'مفعله', form: 'مفعله', labels: ['ma', '*', '*a', '*', 'e'] },
+  { name: 'مفعله', form: 'مفعله', labels: ['ma', '*', '*a|e', '*', 'e'] },
   { name: 'مفعِّل', form: 'مفعل', labels: ['mo', '*a', '**e', '*'] },
   { name: 'مفعَّل', form: 'مفعل', labels: ['mo', '*a', '**a', '*'] },
   { name: 'فعّال', form: 'فعال', labels: ['*a', '**', 'A', '*'] },
@@ -105,7 +105,8 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
           let vowel = t.slice(doubled ? 2 : 1);
           if (i === form.length - 1 && suf.rootVowel && !vowel) vowel = suf.rootVowel;
           // a doubled glottal stop is not a thing; ع as root is realised "?" (later dropped)
-          labels.push((doubled ? v + v : v) + vowel);
+          // `*a|e`: either vowel is allowed (alternatives joined by |)
+          labels.push(vowel.split('|').map((x) => (doubled ? v + v : v) + x).join('|'));
         } else if (ch === form[i]) {
           labels.push(i === form.length - 1 && suf.rootVowel && /^[^aeoAiu?]+$/.test(t) ? t + suf.rootVowel : t);
         } else ok = false;
@@ -123,6 +124,6 @@ export const marginKey = (m: WaznMatch): string => (m.suffix === 'ا' ? 'tanvin'
 
 export function waznConstraints(m: WaznMatch, cs: Constraints): void {
   m.labels.forEach((l, j) =>
-    addConstraint(cs, m.start + j, { source: 'wazn', note: `${m.wazn.name} (${[...m.root].join('-')})`, test: (x) => x === l }),
+    addConstraint(cs, m.start + j, { source: 'wazn', note: `${m.wazn.name} (${[...m.root].join('-')})`, test: l.includes('|') ? (x) => l.split('|').includes(x) : (x) => x === l }),
   );
 }
