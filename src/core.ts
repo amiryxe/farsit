@@ -52,6 +52,15 @@ export class Core {
   }
 
   /** Pronounce one already-normalised Persian word (letters + harakat + ZWNJ). */
+  /** Structural tanvin gate plus a check of the stem's own reading (درختا: درخت is derakht, no a before ت). */
+  private tanvinOk(letters: string, layers: any, beam: number, fw: any): boolean {
+    const why = tanvinReason(letters);
+    if (!why) return false;
+    // ta marbuta: the stem must read …at (nesbat, omdat); derakht has no a before ت
+    if (why.startsWith('ta marbuta') && !/a$/.test(this.word(letters.slice(0, -1), layers, {}, beam).steps[letters.length - 3].label)) return false;
+    return true;
+  }
+
   word(word: string, layers: Layers = ALL, opt: RenderOptions = {}, beam = 8): WordTrace {
     const L = { ...ALL, ...layers };
     const { letters, marks } = splitDiacritics(word);
@@ -91,7 +100,7 @@ export class Core {
     }
     let tanvin = false;
     // implicit tanvin (کاملا → kamelan, صراحتا → sarahatan): structural gate, then stem reading + "an"
-    if (L.wazn && !hasMarks && result.labels[letters.length - 1] !== 'an' && segments.length === 1 && tanvinReason(letters) && !(/* فُعَلاء broken plural read (علما olama, رقبا roghaba) */ letters.length === 4 && /o$/.test(result.labels[0]) && /a$/.test(result.labels[1]))) {
+    if (L.wazn && !hasMarks && result.labels[letters.length - 1] !== 'an' && segments.length === 1 && this.tanvinOk(letters, layers, beam, result) && !(/* فُعَلاء broken plural read (علما olama, رقبا roghaba) */ letters.length === 4 && /o$/.test(result.labels[0]) && /a$/.test(result.labels[1]))) {
       // two readings compete on the model's score: the stem read on its own + "an", and a full decode
       // with the last ا forced to "an" (the model then sees the tanvin context)
       const st = this.word(letters.slice(0, -1), layers, {}, beam);

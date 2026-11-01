@@ -18,7 +18,7 @@ describe('implicit tanvin (structural, no word list)', () => {
   for (const [fa, en] of yes) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
   const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra'],
     ['دریا', 'darya'], ['زیبا', 'ziba'], ['دانا', 'dana'], ['توانا', 'tavana'], ['بینا', 'bina'], ['آشنا', 'ashna'], ['چرا', 'chera'], ['کجا', 'koja'], ['حالا', 'hala'], ['بالا', 'bala'], ['پیدا', 'peyda'], ['هوا', 'hava'], ['صدا', 'seda'], ['سینما', 'sinama'], ['بیا', 'biya'],
-    ['تقاضا', 'taghaza'], ['هرجا', 'harja'], ['اکتفا', 'ektefa']]; // defective masdars
+    ['تقاضا', 'taghaza'], ['هرجا', 'harja'], ['درختا', 'derakhta'], ['اکتفا', 'ektefa']]; // defective masdars
   for (const [fa, en] of no) it(`${fa} keeps no tanvin`, () => expect(transliterate(fa)).toBe(en));
 });
 
