@@ -58,7 +58,7 @@ describe('explain', () => {
     expect(t.persian && t.wazn?.name).toBe('تفعیل');
   });
   it('traces morphology', () => {
-    const t = explain('کتاب‌ها').tokens[0];
+    const t = explain('بزرگ‌ترین').tokens[0];
     expect(t.persian && t.segments.map((s) => s.kind)).toEqual(['stem', 'suffix']);
   });
   it('output equals transliterate', () => {

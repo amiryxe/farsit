@@ -9,13 +9,11 @@ import { writeFileSync } from 'node:fs';
 import { Core, type CoreData } from '../src/core';
 import { HAND_EXCEPTIONS } from '../src/hand-exceptions';
 import { render } from '../src/render';
-import { WAZNS } from '../src/wazn';
-import { learnAffixes } from '../src/morphology';
 import { loadLexicon, splitOf } from './data';
-import { DEFAULT_OPTIONS, learnModel } from './learn-model';
+import { DEFAULT_OPTIONS } from './learn-model';
+import { buildData } from './pipeline';
 
 const EXCEPTION_COUNT = +(process.env.EXCEPTIONS ?? 400);
-const MARGINS = [0, 1, 2, 3, 4, 6, 9, 1e9];
 
 const t0 = Date.now();
 const all = loadLexicon();
@@ -23,33 +21,9 @@ const train = all.filter((e) => splitOf(e.word) === 'train');
 const dev = all.filter((e) => splitOf(e.word) === 'dev');
 console.log(`lexicon ${all.length} · train ${train.length} · dev ${dev.length}`);
 
-const model = learnModel(train, DEFAULT_OPTIONS);
-const affixes = learnAffixes(train);
-console.log(`model trained in ${Date.now() - t0} ms · ${Object.keys(affixes).length} affixes`);
-
-// ---- wazn margins (dev) ----
-const allOn = Object.fromEntries(WAZNS.map((w) => [w.name, 1e9]));
-const probe = new Core({ model, affixes, exceptions: '', waznMargins: allOn });
+const { model, affixes, waznMargins } = buildData(train, dev, DEFAULT_OPTIONS, true);
+console.log(`model trained + dev-tuned in ${Date.now() - t0} ms · ${Object.keys(affixes).length} affixes`);
 const ok = (out: string, phon: string) => out === render(phon);
-const perWazn = new Map<string, { gap: number; free: boolean; forced: boolean }[]>();
-for (const e of dev) {
-  const t = probe.word(e.word, { exceptions: false });
-  if (!t.wazn) continue;
-  const free = probe.word(e.word, { exceptions: false, wazn: false });
-  const list = perWazn.get(t.wazn.name) ?? perWazn.set(t.wazn.name, []).get(t.wazn.name)!;
-  list.push({ gap: t.wazn.scoreGap, free: ok(free.output, e.phon), forced: ok(t.output, e.phon) });
-}
-const waznMargins: Record<string, number> = {};
-for (const [name, list] of perWazn) {
-  let bestM = -1, bestGain = 0;
-  for (const m of MARGINS) {
-    let gain = 0;
-    for (const x of list) if (x.gap <= m) gain += +x.forced - +x.free;
-    if (gain > bestGain) { bestGain = gain; bestM = m; }
-  }
-  if (bestM >= 0) waznMargins[name] = bestM === 1e9 ? 99 : bestM;
-  console.log(`wazn ${name.padEnd(8)} dev matches ${String(list.length).padStart(4)} → ${bestM >= 0 ? `margin ${bestM === 1e9 ? '∞' : bestM}, +${bestGain}` : 'off'}`);
-}
 
 // ---- exceptions (train, by frequency) ----
 const core = new Core({ model, affixes, exceptions: '', waznMargins });

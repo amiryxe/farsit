@@ -17,7 +17,7 @@ export { WAZNS } from './wazn';
 export interface TransliterateOptions extends RenderOptions {
   /** Switch individual layers off (all on by default). */
   layers?: Layers;
-  /** Viterbi beam width (default 6). Higher = slightly more accurate, slower. */
+  /** Viterbi beam width (default 8). Higher = slightly more accurate, slower. */
   beam?: number;
 }
 

@@ -53,7 +53,7 @@ export class Core {
   }
 
   /** Pronounce one already-normalised Persian word (letters + harakat + ZWNJ). */
-  word(word: string, layers: Layers = ALL, opt: RenderOptions = {}, beam = 6): WordTrace {
+  word(word: string, layers: Layers = ALL, opt: RenderOptions = {}, beam = 8): WordTrace {
     const L = { ...ALL, ...layers };
     const { letters, marks } = splitDiacritics(word);
     const base = { input: word, letters, segments: [] as Segment[] };
@@ -74,19 +74,20 @@ export class Core {
     if (L.wazn) {
       const stem = segments.find((s) => s.kind === 'stem');
       if (stem) {
-        let best: { m: WaznMatch; r: typeof result; cs: Constraints } | undefined;
+        // every matching pattern is tried; the best-scoring one within its own margin wins
+        let best: { m: WaznMatch; r: typeof result; cs: Constraints; gap: number } | undefined;
+        let shown: { m: WaznMatch; gap: number } | undefined;
         for (const m of matchWazn(stem.text, stem.start, (w) => w.name in this.data.waznMargins)) {
           const c2: Constraints = cs.map((x) => (x ? [...x] : x));
           waznConstraints(m, c2);
           const r = this.model.decode(letters, toFilters(c2), beam);
-          if (!best || r.score > best.r.score) best = { m, r, cs: c2 };
+          const gap = result.score - r.score;
+          if (!shown || gap < shown.gap) shown = { m, gap };
+          if (gap <= this.data.waznMargins[m.wazn.name] && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
         }
-        if (best) {
-          const gap = result.score - best.r.score;
-          const accepted = gap <= this.data.waznMargins[best.m.wazn.name];
-          wazn = { name: best.m.wazn.name, root: best.m.root, accepted, scoreGap: gap };
-          if (accepted) { result = best.r; cs.length = 0; cs.push(...best.cs); }
-        }
+        const pick = best ?? shown;
+        if (pick) wazn = { name: pick.m.wazn.name, root: pick.m.root, accepted: !!best, scoreGap: pick.gap };
+        if (best) { result = best.r; cs.length = 0; cs.push(...best.cs); }
       }
     }
     const phonemes = result.labels.join('');
@@ -98,6 +99,16 @@ export class Core {
       })),
     };
   }
+}
+
+/** The diacritic + morphology constraints `Core.word` would use (training/tuning helper). */
+export function constraintsFor(core: Core, word: string, layers: Layers = { exceptions: false }) {
+  const L = { ...ALL, ...layers };
+  const { letters, marks } = splitDiacritics(word);
+  const cs: Constraints = [];
+  if (L.diacritics && marks.some(Boolean)) diacriticConstraints(letters, marks, cs);
+  if (L.morphology) morphologyConstraints(letters, cs, core.data.affixes);
+  return { letters, cs };
 }
 
 /** Split text into Persian words and everything else. */

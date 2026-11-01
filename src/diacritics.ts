@@ -18,6 +18,11 @@ export function diacriticConstraints(letters: string, marks: string[], cs: Const
       add('tanvin → an', (l) => l === 'an');
       // the consonant carrying tanvin takes no extra vowel: حتماً = hatm-an
       if (i > 0) addConstraint(cs, i - 1, { source: 'diacritic', note: 'before tanvin → no vowel', test: (l) => !VOWEL_END.test(l) });
+      // a bare triliteral before tanvin is the adverbial pattern فَعْلاً: حتماً hatman, فوراً fowran, قبلاً ghablan
+      if (i === 3 && !marks[0] && !marks[1]) {
+        addConstraint(cs, 0, { source: 'diacritic', note: 'فَعْلاً pattern → a', test: (l) => l.endsWith('a') });
+        addConstraint(cs, 1, { source: 'diacritic', note: 'فَعْلاً pattern → no vowel', test: (l) => !VOWEL_END.test(l) });
+      }
     }
     if (m.includes(D.SUPERSCRIPT_ALEF)) add('alef-e kutah → a', (l) => /a$/.test(l));
   }

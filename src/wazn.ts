@@ -45,6 +45,12 @@ export const WAZNS: readonly Wazn[] = [
   { name: 'اِفعال', form: 'افعال', labels: ['?e', '*', '*', 'A', '*'] },
   { name: 'تفعیله', form: 'تفعیله', labels: ['ta', '*', '*', 'i', '*', 'e'] },
   { name: 'مفعله', form: 'مفعله', labels: ['ma', '*', '*a', '*', 'e'] },
+  { name: 'مفعِّل', form: 'مفعل', labels: ['mo', '*a', '**e', '*'] },
+  { name: 'مفعَّل', form: 'مفعل', labels: ['mo', '*a', '**a', '*'] },
+  { name: 'فعّال', form: 'فعال', labels: ['*a', '**', 'A', '*'] },
+  { name: 'افعل', form: 'افعل', labels: ['?a', '*', '*a', '*'] },
+  { name: 'مفاعل', form: 'مفاعل', labels: ['ma', '*', 'A', '*e', '*'] },
+  { name: 'فعلاء', form: 'فعلا', labels: ['*o', '*', '*a', 'A'] },
 ];
 
 /** Optional endings after a pattern (fixed labels; the last root letter takes `rootVowel`). */
