@@ -19,6 +19,8 @@ export interface Wazn {
   form: string;
   /** One label template per letter of `form`. */
   labels: readonly string[];
+  /** Broken plurals (اخبار، مناطق) never take a second, sound plural ending (ات، ین، ون). */
+  brokenPlural?: boolean;
 }
 
 export const WAZNS: readonly Wazn[] = [
@@ -35,13 +37,13 @@ export const WAZNS: readonly Wazn[] = [
   { name: 'متفعّل', form: 'متفعل', labels: ['mo', 'te', '*a', '**e', '*'] },
   { name: 'متفاعل', form: 'متفاعل', labels: ['mo', 'te', '*', 'A', '*e', '*'] },
   { name: 'مفاعله', form: 'مفاعله', labels: ['mo', '*', 'A', '*e', '*', 'e'] },
-  { name: 'مفاعیل', form: 'مفاعیل', labels: ['ma', '*', 'A', '*', 'i', '*'] },
+  { name: 'مفاعیل', form: 'مفاعیل', labels: ['ma', '*', 'A', '*', 'i', '*'], brokenPlural: true },
   { name: 'مفعِل', form: 'مفعل', labels: ['mo', '*', '*e', '*'] },
   { name: 'فاعل', form: 'فاعل', labels: ['*', 'A', '*e', '*'] },
   { name: 'فعیل', form: 'فعیل', labels: ['*a', '*', 'i', '*'] },
   { name: 'فعال', form: 'فعال', labels: ['*a', '*', 'A', '*'] },
   { name: 'فعول', form: 'فعول', labels: ['*o', '*', 'u', '*'] },
-  { name: 'افعال', form: 'افعال', labels: ['?a', '*', '*', 'A', '*'] },
+  { name: 'افعال', form: 'افعال', labels: ['?a', '*', '*', 'A', '*'], brokenPlural: true },
   { name: 'اِفعال', form: 'افعال', labels: ['?e', '*', '*', 'A', '*'] },
   { name: 'تفعیله', form: 'تفعیله', labels: ['ta', '*', '*', 'i', '*', 'e'] },
   { name: 'مفعله', form: 'مفعله', labels: ['ma', '*', '*a', '*', 'e'] },
@@ -49,17 +51,22 @@ export const WAZNS: readonly Wazn[] = [
   { name: 'مفعَّل', form: 'مفعل', labels: ['mo', '*a', '**a', '*'] },
   { name: 'فعّال', form: 'فعال', labels: ['*a', '**', 'A', '*'] },
   { name: 'افعل', form: 'افعل', labels: ['?a', '*', '*a', '*'] },
-  { name: 'مفاعل', form: 'مفاعل', labels: ['ma', '*', 'A', '*e', '*'] },
+  { name: 'مفاعل', form: 'مفاعل', labels: ['ma', '*', 'A', '*e', '*'], brokenPlural: true },
+  { name: 'مستفیل', form: 'مستفیل', labels: ['mo', 's', 'ta', '*', 'i', '*'] },
   { name: 'فعلاء', form: 'فعلا', labels: ['*o', '*', '*a', 'A'] },
 ];
 
 /** Optional endings after a pattern (fixed labels; the last root letter takes `rootVowel`). */
-const SUFFIXES: readonly { text: string; labels: readonly string[]; rootVowel: string }[] = [
+const SUFFIXES: readonly { text: string; labels: readonly string[]; rootVowel: string; plural?: boolean }[] = [
   { text: '', labels: [], rootVowel: '' },
   { text: 'ت', labels: ['t'], rootVowel: 'a' },
   { text: 'ه', labels: ['e'], rootVowel: '' },
   { text: 'ی', labels: ['i'], rootVowel: '' },
-  { text: 'ات', labels: ['A', 't'], rootVowel: '' },
+  { text: 'ات', labels: ['A', 't'], rootVowel: '', plural: true },
+  { text: 'ین', labels: ['i', 'n'], rootVowel: '', plural: true },
+  // implicit tanvin on an adverb built from a pattern word: کامل+ا → kamelan, دقیق+ا → daghighan
+  { text: 'ا', labels: ['an'], rootVowel: '', plural: true },
+  { text: 'ون', labels: ['u', 'n'], rootVowel: '', plural: true },
 ];
 
 const SLOTS = 'فعل';
@@ -75,6 +82,7 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
     const { form } = wazn;
     for (const suf of SUFFIXES) {
       if (stem.length !== form.length + suf.text.length || !stem.endsWith(suf.text)) continue;
+      if (suf.plural && wazn.brokenPlural) continue;
       const labels: string[] = [];
       let root = '';
       let ok = true;
@@ -99,6 +107,9 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
   }
   return out;
 }
+
+/** Which dev-tuned margin governs a match: tanvin adverbs (کاملا) get their own, shared by all patterns. */
+export const marginKey = (m: WaznMatch): string => (m.suffix === 'ا' ? 'tanvin' : m.wazn.name);
 
 export function waznConstraints(m: WaznMatch, cs: Constraints): void {
   m.labels.forEach((l, j) =>

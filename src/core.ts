@@ -1,12 +1,12 @@
 import { isPersianLetter } from './alphabet';
-import { toFilters, type Constraints } from './constraints';
+import { addConstraint, toFilters, type Constraints } from './constraints';
 import { diacriticConstraints } from './diacritics';
 import { Model, type ModelData } from './model';
 import { morphologyConstraints, type AffixTable, type Segment } from './morphology';
 import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
 import { FUNCTION_WORDS } from './function-words';
-import { matchWazn, waznConstraints, type WaznMatch } from './wazn';
+import { marginKey, matchWazn, waznConstraints, type WaznMatch } from './wazn';
 
 export interface Layers {
   diacritics?: boolean;
@@ -19,6 +19,8 @@ export interface WordTrace {
   letters: string;
   /** True when the word is one of the fixed FUNCTION_WORDS. */
   functionWord?: boolean;
+  /** True when implicit tanvin (-an) was applied. */
+  tanvin?: boolean;
   segments: Segment[];
   wazn?: { name: string; root: string; accepted: boolean; scoreGap: number };
   /** Per letter: chosen label, phonemes and what constrained it. */
@@ -34,6 +36,9 @@ export interface CoreData {
   affixes: AffixTable;
   /** Accept margin per wazn name (log-prob units). Missing = disabled. */
   waznMargins: Readonly<Record<string, number>>;
+  /** Implicit tanvin: a word ending in bare ا may read -an (کاملا → kamelan) when that decode
+   *  scores within this margin of the best one. Tuned on dev; undefined = off. */
+  tanvinMargin?: number;
 }
 
 const ALL: Required<Layers> = { diacritics: true, morphology: true, wazn: true };
@@ -75,16 +80,24 @@ export class Core {
           const r = this.model.decode(letters, toFilters(c2), beam);
           const gap = result.score - r.score;
           if (!shown || gap < shown.gap) shown = { m, gap };
-          if (gap <= this.data.waznMargins[m.wazn.name] && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
+          if (gap <= (this.data.waznMargins[marginKey(m)] ?? -Infinity) && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
         }
         const pick = best ?? shown;
         if (pick) wazn = { name: pick.m.wazn.name, root: pick.m.root, accepted: !!best, scoreGap: pick.gap };
         if (best) { result = best.r; cs.length = 0; cs.push(...best.cs); }
       }
     }
+    let tanvin = false;
+    const tm = this.data.tanvinMargin;
+    if (tm !== undefined && L.wazn && !hasMarks && letters.length >= 4 && letters.endsWith('ا') && letters[letters.length - 2] !== 'ا') {
+      const c2: Constraints = cs.map((x) => (x ? [...x] : x));
+      addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
+      const r = this.model.decode(letters, toFilters(c2), beam);
+      if (result.labels[letters.length - 1] !== 'an' && result.score - r.score <= tm) { result = r; tanvin = true; cs.length = 0; cs.push(...c2); }
+    }
     const phonemes = result.labels.join('');
     return {
-      ...base, segments, wazn, phonemes, output: render(phonemes, opt), score: result.score,
+      ...base, segments, wazn, tanvin, phonemes, output: render(phonemes, opt), score: result.score,
       steps: [...letters].map((letter, i) => ({
         letter, label: result.labels[i] ?? '',
         constraints: (cs[i] ?? []).map(({ source, note }) => ({ source, note })),

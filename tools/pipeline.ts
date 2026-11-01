@@ -6,7 +6,7 @@
 import { Core, type CoreData, type Layers } from '../src/core';
 import { learnAffixes } from '../src/morphology';
 import { render } from '../src/render';
-import { matchWazn, WAZNS, waznConstraints } from '../src/wazn';
+import { marginKey, matchWazn, WAZNS, waznConstraints } from '../src/wazn';
 import { toFilters, type Constraints } from '../src/constraints';
 import { constraintsFor } from '../src/core';
 import type { Entry } from './data';
@@ -37,7 +37,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   // wazn margins: precompute, per dev word, the free decode and every pattern's (gap, score, correct),
   // then coordinate ascent over per-pattern margins (off or one of MARGINS) on dev accuracy.
   const probe = new Core({ model, affixes, waznMargins: {} });
-  type Cand = { name: string; gap: number; score: number; ok: boolean };
+  type Cand = { name: string; pat: string; gap: number; score: number; ok: boolean };
   const rows: { free: boolean; cands: Cand[] }[] = [];
   const m = probe.model;
   for (const e of dev) {
@@ -52,7 +52,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
       const c2: Constraints = base.cs.map((x) => (x ? [...x] : x));
       waznConstraints(mt, c2);
       const r = m.decode(base.letters, toFilters(c2), 8);
-      cands.push({ name: mt.wazn.name, gap: segs.score - r.score, score: r.score, ok: ok(render(r.labels.join('')), e.phon) });
+      cands.push({ name: marginKey(mt), pat: mt.wazn.name, gap: segs.score - r.score, score: r.score, ok: ok(render(r.labels.join('')), e.phon) });
     }
     rows.push({ free: ok(segs.output, e.phon), cands });
   }
@@ -63,7 +63,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
       let best: Cand | undefined;
       for (const c of r.cands) {
         const mg = margins.get(c.name);
-        if (mg !== undefined && c.gap <= mg && (!best || c.score > best.score)) best = c;
+        if (mg !== undefined && margins.has(c.pat) && c.gap <= mg && (!best || c.score > best.score)) best = c;
       }
       hit += +(best ? best.ok : r.free);
     }
@@ -71,7 +71,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   };
   let cur = evalAll();
   for (let pass = 0; pass < 3; pass++) {
-    for (const w of WAZNS) {
+    for (const w of [...WAZNS, { name: 'tanvin' }]) {
       let bestM: number | undefined = margins.get(w.name), bestV = cur;
       for (const mg of [undefined, ...MARGINS]) {
         if (mg === undefined) margins.delete(w.name); else margins.set(w.name, mg);
@@ -85,7 +85,23 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   const waznMargins: Record<string, number> = {};
   for (const [k, v] of margins) waznMargins[k] = v === 1e9 ? 99 : v;
   if (log) console.log(`wazn: ${rows.length} dev words match a pattern · on: ${[...margins].map(([k, v]) => `${k}≤${v === 1e9 ? '∞' : v}`).join(' ')} · dev hits ${cur}`);
-  return { model, affixes, waznMargins };
+  // implicit tanvin margin: per dev word ending in bare ا, free vs forced "-an" decode
+  const tp = new Core({ model, affixes, waznMargins, tanvinMargin: 1e9 });
+  const tf = new Core({ model, affixes, waznMargins });
+  const trows: { gap: number; okFree: boolean; okAn: boolean }[] = [];
+  for (const e of dev) {
+    if (!e.word.endsWith('ا')) continue;
+    const a = tf.word(e.word), b = tp.word(e.word);
+    if (!b.tanvin) continue;
+    trows.push({ gap: a.score - b.score, okFree: ok(a.output, e.phon), okAn: ok(b.output, e.phon) });
+  }
+  let tanvinMargin: number | undefined, bestT = trows.filter((r) => r.okFree).length;
+  for (const mg of [0, 0.5, 1, 1.5, 2, 3, 4, 6]) {
+    const v = trows.reduce((s, r) => s + +(r.gap <= mg ? r.okAn : r.okFree), 0);
+    if (v > bestT) { bestT = v; tanvinMargin = mg; }
+  }
+  if (log) console.log(`tanvin: ${trows.length} dev candidates · margin ${tanvinMargin ?? 'off'} · dev hits ${bestT} (free ${trows.filter((r) => r.okFree).length})`);
+  return { model, affixes, waznMargins, ...(tanvinMargin !== undefined ? { tanvinMargin } : {}) };
 }
 
 export function accuracy(core: Core, set: Entry[], layers: Layers = {}, beam?: number) {

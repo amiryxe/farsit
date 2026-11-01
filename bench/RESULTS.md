@@ -1,6 +1,6 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T08:48:57.476Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T08:53:18.009Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -54,17 +54,17 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 29.2 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 33.1 µs/word · 30,175 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 50,613 words/s |
+| cold (first 1000 words, fresh JIT) | 28.3 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 32.7 µs/word · 30,554 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 52,034 words/s |
 | load: import dist/index.js (median of 7 fresh processes) | 1.4 ms |
-| load: first call incl. model decode (median) | 13.6 ms |
+| load: first call incl. model decode (median) | 14.0 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 176.3 KB | 95.5 KB | 83.0 KB |
+| dist/index.js (whole library, minified) | 177.0 KB | 95.7 KB | 83.2 KB |
 | model data (src/generated/data.ts) | 162.0 KB | 89.3 KB | 77.4 KB |
 
 ## Head-to-head (same 4367 test words)
@@ -77,11 +77,11 @@ pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) tes
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 63.43 | 64.37 | 68.80 | 36.0 | 95.5 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 41.7 | 7.2 KB |
-| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 41.5 | 7.2 KB |
-| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 15.4 | 352.5 KB |
-| @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.3 | 6.0 KB |
+| persian-slug (this) | 63.43 | 64.37 | 68.80 | 35.9 | 95.7 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 41.1 | 7.2 KB |
+| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 40.4 | 7.2 KB |
+| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 14.3 | 352.5 KB |
+| @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.0 | 6.0 KB |
 | f2f 0.1.0 simplef2f | 16.12 | 16.42 | 20.34 | 1.3 | 1.1 KB |
 
 ## History
@@ -97,3 +97,10 @@ pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) tes
 The 10 slug cases lost are words the old list covered by lookup (e.g. مشهد, رشت, اهواز, قم, کرج were in it); they now come from the model alone. Two purely orthographic rules were tried on dev and rejected: "final ی after ا/و is a glide" (dev 63.46 → 57.91) and "no ezafe -e at word end" (→ 58.76) — the gold data keeps ezafe-style endings, so they hurt.
 
 Reproduce: `npm run build && npx tsx bench/report.ts --competitors` (competitors: `cd bench/competitors && npm ci`), then re-append this section.
+
+### Round: Arabic plurals + implicit tanvin (algorithmic, no word lists)
+
+- **Plural stripping before wazn:** wazn matching accepts `ات / ین / ون` endings; broken-plural patterns (اَفعال، مفاعل، مفاعیل) may not take them, so اصلاحات resolves to masdar اِفعال → eslahat. Dev wazn hits 365 → 371; dev full 63.46 → 63.49 % (weighted 68.42 → 68.46). Kept.
+- **Implicit tanvin:** a free "-an" decode for words ending in bare ا (dev-tuned margin: 1, +1 dev word) kept; a wazn-anchored tanvin (کامل+ا) tuned on dev came out *off* — enabling it lowers dev by 1–3 words (only 8/301 ا-final dev words are -an). So کاملا/مستقیما are still not fixed.
+- Test: 63.34 → 63.43 % exact, 68.73 → 68.80 % weighted; slugs 86/110.
+
