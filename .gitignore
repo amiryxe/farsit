@@ -5,3 +5,4 @@ data/lexicon.tsv
 demo/dist
 *.log
 .shots
+.logo-concepts/
