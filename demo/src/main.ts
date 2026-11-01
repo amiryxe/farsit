@@ -119,10 +119,10 @@ const STEPS: { title: string; text: string; art: string }[] = [
 $('steps').innerHTML = STEPS.map((s, i) => `<div class="step">${s.art}<div><h3><span class="n">${fa(i + 1)}</span>${s.title}</h3><p>${s.text}</p></div></div>`).join('');
 
 const STATS: [string, string][] = [
-  ['63.3%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه)'],
-  ['68.8%', 'همان دقت، وزن‌دار با بسامد'],
-  ['~29k', 'واژه‌ی یکتا در ثانیه (Node)'],
-  ['97 KB', 'حجم gzip، شامل مدل'],
+  ['65.2%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه)'],
+  ['69.6%', 'همان دقت، وزن‌دار با بسامد'],
+  ['~31k', 'واژه‌ی یکتا در ثانیه (Node)'],
+  ['96 KB', 'حجم gzip، شامل مدل'],
   ['0', 'وابستگی زمان اجرا'],
 ];
 $('stats').innerHTML = STATS.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');

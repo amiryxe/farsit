@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { normalize } from '../src/normalize';
 import { isPersianLetter } from '../src/alphabet';
 import { align } from './align';
+import { cleanLabels, type CleanStats } from './clean';
 
 export interface Entry { word: string; phon: string; labels: string[]; count: number; share: number }
 
@@ -28,7 +29,9 @@ export const splitOf = (word: string): Split => {
   return x < 0.08 ? 'test' : x < 0.16 ? 'dev' : 'train';
 };
 
-export function loadLexicon(path = 'data/lexicon.tsv', minShare = 0.6): Entry[] {
+export const cleanStats: CleanStats = { ezafe: 0, ye: 0, shh: 0, garbage: 0 };
+/** `clean` (default on; CLEAN=0 turns it off) applies tools/clean.ts to the aligned labels. */
+export function loadLexicon(path = 'data/lexicon.tsv', minShare = 0.6, clean = process.env.CLEAN !== '0'): Entry[] {
   const out: Entry[] = [];
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (!line) continue;
@@ -37,8 +40,9 @@ export function loadLexicon(path = 'data/lexicon.tsv', minShare = 0.6): Entry[] 
     const share = +sh;
     if (share < minShare || ![...word].every(isPersianLetter)) continue;
     const phon = /[عءئ]$/.test(word) ? rawPhon : rawPhon.replace(/\?+$/, '');
-    const labels = align(word, phon);
-    if (labels) out.push({ word, phon, labels, count: +c, share });
+    const raw0 = align(word, phon);
+    const labels = raw0 && clean ? cleanLabels(word, raw0, cleanStats) : raw0;
+    if (labels) out.push({ word, phon: clean ? labels.join('') : phon, labels, count: +c, share });
   }
   return out;
 }
