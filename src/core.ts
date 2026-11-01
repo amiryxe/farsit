@@ -1,7 +1,7 @@
 import { isPersianLetter } from './alphabet';
 import { addConstraint, toFilters, type Constraints } from './constraints';
 import { diacriticConstraints } from './diacritics';
-import { Model, type ModelData } from './model';
+import { Model, type DecodeResult, type ModelData } from './model';
 import { morphologyConstraints, type AffixTable, type Segment } from './morphology';
 import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
@@ -37,9 +37,6 @@ export interface CoreData {
   affixes: AffixTable;
   /** Accept margin per wazn name (log-prob units). Missing = disabled. */
   waznMargins: Readonly<Record<string, number>>;
-  /** Implicit tanvin: a word ending in bare ا may read -an (کاملا → kamelan) when that decode
-   *  scores within this margin of the best one. Tuned on dev; undefined = off. */
-  tanvinMargin?: number;
   /** Skip wazn when the free decode of a one-segment word is fully familiar (no back-off) and this confident (log-prob per letter). */
   waznGate?: number;
 }
@@ -53,16 +50,7 @@ export class Core {
     this.model = new Model(data.model);
   }
 
-  /** Pronounce one already-normalised Persian word (letters + harakat + ZWNJ). */
-  /** Structural tanvin gate plus a check of the stem's own reading (درختا: درخت is derakht, no a before ت). */
-  private tanvinOk(letters: string, layers: any, beam: number, fw: any): boolean {
-    const why = tanvinReason(letters);
-    if (!why) return false;
-    // ta marbuta: the stem must read …at (nesbat, omdat); derakht has no a before ت
-    if (why.startsWith('ta marbuta') && !/a$/.test(this.word(letters.slice(0, -1), layers, {}, beam).steps[letters.length - 3].label)) return false;
-    return true;
-  }
-
+  /** Pronounce one Persian word (letters + optional harakat + ZWNJ). `beam` is the Viterbi beam width. */
   word(word: string, layers: Layers = ALL, opt: RenderOptions = {}, beam = 8): WordTrace {
     const L = { ...ALL, ...layers };
     const { letters, marks } = splitDiacritics(word);
@@ -74,70 +62,35 @@ export class Core {
         segments: [{ text: letters, start: 0, kind: 'stem' }],
         steps: [...letters].map((letter) => ({ letter, label: '', constraints: [] })) };
     }
-    const cs: Constraints = [];
+    let cs: Constraints = [];
     if (L.diacritics && hasMarks) diacriticConstraints(letters, marks, cs);
     const segments = L.morphology ? morphologyConstraints(letters, cs, this.data.affixes) : [{ text: letters, start: 0, kind: 'stem' as const }];
+    const single = segments.length === 1;
 
     let result = this.model.decode(letters, toFilters(cs), beam);
     let wazn: WordTrace['wazn'];
-    const gate = this.data.waznGate;
-    if (L.wazn && !(gate !== undefined && segments.length === 1 && result.score / letters.length > gate && this.model.familiarity(letters, result.labels) === 1)) {
-      const stem = segments.find((s) => s.kind === 'stem');
-      if (stem) {
-        // every matching pattern is tried; the best-scoring one within its own margin wins
-        let best: { m: WaznMatch; r: typeof result; cs: Constraints; gap: number } | undefined;
-        let shown: { m: WaznMatch; gap: number } | undefined;
-        for (const m of matchWazn(stem.text, stem.start, (w) => w.name in this.data.waznMargins)) {
-          if (m.suffix === 'ا') continue; // tanvin has its own rule below
-          const c2: Constraints = cs.map((x) => (x ? [...x] : x));
-          waznConstraints(m, c2);
-          const r = this.model.decode(letters, toFilters(c2), beam);
-          const gap = result.score - r.score;
-          if (!shown || gap < shown.gap) shown = { m, gap };
-          if (gap <= (this.data.waznMargins[marginKey(m)] ?? -Infinity) && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
-        }
-        const pick = best ?? shown;
-        if (pick) wazn = { name: pick.m.wazn.name, root: pick.m.root, accepted: !!best, scoreGap: pick.gap };
-        if (best) { result = best.r; cs.length = 0; cs.push(...best.cs); }
-      }
+    if (L.wazn && !this.gated(letters, single, result)) {
+      const w = this.bestWazn(letters, segments, cs, result, beam);
+      if (w) { wazn = w.trace; if (w.r) { result = w.r; cs = w.cs; } }
     }
+
     let tanvin = false;
-    // implicit tanvin (کاملا → kamelan, صراحتا → sarahatan): structural gate, then stem reading + "an"
-    if (L.wazn && !hasMarks && result.labels[letters.length - 1] !== 'an' && segments.length === 1 && this.tanvinOk(letters, layers, beam, result) && !(/* فُعَلاء broken plural read (علما olama, رقبا roghaba) */ letters.length === 4 && /o$/.test(result.labels[0]) && /a$/.test(result.labels[1]))) {
-      // two readings compete on the model's score: the stem read on its own + "an", and a full decode
-      // with the last ا forced to "an" (the model then sees the tanvin context)
-      const st = this.word(letters.slice(0, -1), layers, {}, beam);
-      const fixed: Constraints = [...letters].map((_, i) => {
-        const l = i < letters.length - 1 ? st.steps[i].label : 'an';
-        return [{ source: 'wazn', note: 'implicit tanvin', test: (x: string) => x === l }];
-      });
-      const a = this.model.decode(letters, toFilters(fixed), beam);
-      const c2: Constraints = cs.map((x) => (x ? [...x] : x));
-      addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
-      const shape = tanvinShape(letters);
-      for (const k of shape) addConstraint(c2, k.at, { source: 'wazn', note: 'implicit tanvin shape', test: k.test });
-      const bR = this.model.decode(letters, toFilters(c2), beam);
-      const pick = !shape.length && a.labels.length && a.score >= bR.score ? a : bR.labels.length ? bR : a;
-      if (pick.labels.length) { result = pick; tanvin = true; }
-    }
-    // the model read the tanvin by itself: still enforce the ta-marbuta shape (صراحتا sarahatan, not serahatan)
-    if (!tanvin && L.wazn && !hasMarks && segments.length === 1 && letters.length >= 4 && letters.endsWith('ا') && result.labels[letters.length - 1] === 'an') {
-      const shape = tanvinShape(letters);
-      if (shape.some((k) => !k.test(result.labels[k.at]))) {
-        const c2: Constraints = cs.map((x) => (x ? [...x] : x));
-        addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
-        for (const k of shape) addConstraint(c2, k.at, { source: 'wazn', note: 'implicit tanvin shape', test: k.test });
-        const r = this.model.decode(letters, toFilters(c2), beam);
-        if (r.labels.length && r.score > -Infinity) { result = r; tanvin = true; }
+    if (L.wazn && !hasMarks && single) {
+      const last = letters.length - 1;
+      if (result.labels[last] !== 'an') {
+        // implicit tanvin (کاملا → kamelan): structural gate, then the stem's own reading + "an"
+        const r = this.implicitTanvin(letters, layers, beam, cs, result);
+        if (r) { result = r; tanvin = true; }
+      } else if (letters.length >= 4 && letters.endsWith('ا')) {
+        // the model read the tanvin by itself: still enforce the ta-marbuta shape (صراحتا sarahatan, not serahatan)
+        const shape = tanvinShape(letters);
+        if (shape.some((k) => !k.test(result.labels[k.at]))) {
+          const r = this.model.decode(letters, toFilters(withTanvin(cs, last, shape)), beam);
+          if (r.labels.length && r.score > -Infinity) { result = r; tanvin = true; }
+        }
       }
     }
-    const tm = tanvin ? undefined : this.data.tanvinMargin;
-    if (tm !== undefined && L.wazn && !hasMarks && letters.length >= 4 && letters.endsWith('ا') && letters[letters.length - 2] !== 'ا') {
-      const c2: Constraints = cs.map((x) => (x ? [...x] : x));
-      addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
-      const r = this.model.decode(letters, toFilters(c2), beam);
-      if (result.labels[letters.length - 1] !== 'an' && result.score - r.score <= tm) { result = r; tanvin = true; cs.length = 0; cs.push(...c2); }
-    }
+
     const phonemes = result.labels.join('');
     return {
       ...base, segments, wazn, tanvin, phonemes, output: render(phonemes, opt), score: result.score,
@@ -147,6 +100,65 @@ export class Core {
       })),
     };
   }
+
+  /** Confidence gate: leave a one-segment word to the model when its free decode is confident and fully familiar. */
+  private gated(letters: string, single: boolean, r: DecodeResult): boolean {
+    const gate = this.data.waznGate;
+    return gate !== undefined && single && r.score / letters.length > gate && this.model.familiarity(letters, r.labels) === 1;
+  }
+
+  /** Try every matching pattern on the stem; the best-scoring one within its own dev-tuned margin wins. */
+  private bestWazn(letters: string, segments: Segment[], cs: Constraints, free: DecodeResult, beam: number) {
+    const stem = segments.find((s) => s.kind === 'stem');
+    if (!stem) return;
+    let best: { m: WaznMatch; r: DecodeResult; cs: Constraints; gap: number } | undefined;
+    let shown: { m: WaznMatch; gap: number } | undefined;
+    for (const m of matchWazn(stem.text, stem.start, (w) => w.name in this.data.waznMargins)) {
+      if (m.suffix === 'ا') continue; // tanvin has its own rule
+      const c2 = copy(cs);
+      waznConstraints(m, c2);
+      const r = this.model.decode(letters, toFilters(c2), beam);
+      const gap = free.score - r.score;
+      if (!shown || gap < shown.gap) shown = { m, gap };
+      if (gap <= (this.data.waznMargins[marginKey(m)] ?? -Infinity) && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
+    }
+    const pick = best ?? shown;
+    if (!pick) return;
+    return { trace: { name: pick.m.wazn.name, root: pick.m.root, accepted: !!best, scoreGap: pick.gap }, r: best?.r, cs: best?.cs ?? cs };
+  }
+
+  /** Implicit tanvin on a word ending in bare ا, or undefined when the structural gate says no. */
+  private implicitTanvin(letters: string, layers: Layers, beam: number, cs: Constraints, free: DecodeResult): DecodeResult | undefined {
+    const why = tanvinReason(letters);
+    if (!why) return;
+    // فُعَلاء broken plural read (علما olama, رقبا roghaba)
+    if (letters.length === 4 && /o$/.test(free.labels[0]) && /a$/.test(free.labels[1])) return;
+    const stem = this.word(letters.slice(0, -1), layers, {}, beam);
+    // ta marbuta: the stem must read …at (nesbat, omdat); derakht has no a before ت
+    if (why.startsWith('ta marbuta') && !/a$/.test(stem.steps[letters.length - 3].label)) return;
+    // two readings compete on the model's score: the stem's reading + "an", and a full decode with
+    // the last ا forced to "an" (the model then sees the tanvin context)
+    const last = letters.length - 1;
+    const fixed: Constraints = [...letters].map((_, i) => {
+      const l = i < last ? stem.steps[i].label : 'an';
+      return [{ source: 'wazn', note: 'implicit tanvin', test: (x: string) => x === l }];
+    });
+    const a = this.model.decode(letters, toFilters(fixed), beam);
+    const shape = tanvinShape(letters);
+    const b = this.model.decode(letters, toFilters(withTanvin(cs, last, shape)), beam);
+    const pick = !shape.length && a.labels.length && a.score >= b.score ? a : b.labels.length ? b : a;
+    return pick.labels.length ? pick : undefined;
+  }
+}
+
+const copy = (cs: Constraints): Constraints => cs.map((x) => (x ? [...x] : x));
+
+/** `cs` plus "last letter reads -an" and the tanvin shape constraints. */
+function withTanvin(cs: Constraints, last: number, shape: ReturnType<typeof tanvinShape>): Constraints {
+  const c2 = copy(cs);
+  addConstraint(c2, last, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
+  for (const k of shape) addConstraint(c2, k.at, { source: 'wazn', note: 'implicit tanvin shape', test: k.test });
+  return c2;
 }
 
 /** The diacritic + morphology constraints `Core.word` would use (training/tuning helper). */

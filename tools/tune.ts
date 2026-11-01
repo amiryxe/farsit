@@ -18,6 +18,5 @@ const gz = (x: string) => gzipSync(Buffer.from(x, 'utf8'), { level: 9 }).length 
 const M = data.model;
 const lm = gz(M.trie) + gz(M.trieProbs) + gz(M.trieBows);
 const cx = M.lambda ? gz(M.contexts.join('')) + gz(M.contextProbs.join('')) : 0;
-const size = 0;
-console.log(`${process.env.OPTS ?? '{}'} beam=${beam ?? 6} | dev model ${m.exact.toFixed(2)} | full ${f.exact.toFixed(2)} (w ${f.weighted.toFixed(2)}) | gz lm ${lm.toFixed(1)} ctx ${cx.toFixed(1)} = ${(lm + cx).toFixed(1)}KB`);
+console.log(`${process.env.OPTS ?? '{}'} beam=${beam ?? 8} | dev model ${m.exact.toFixed(2)} | full ${f.exact.toFixed(2)} (w ${f.weighted.toFixed(2)}) | gz lm ${lm.toFixed(1)} ctx ${cx.toFixed(1)} = ${(lm + cx).toFixed(1)}KB`);
 if (process.env.TARGETS) console.log(process.env.TARGETS.split(',').map((w) => `${w}:${core.word(w, {}, {}, beam).output}`).join(' '));
