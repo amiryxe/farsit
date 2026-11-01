@@ -5,7 +5,7 @@ Offline, algorithmic Persian → Finglish transliteration and URL slugs. Zero ru
 ```ts
 import { transliterate, slugify, explain } from 'persian-slug';
 transliterate('استقامت در اصفهان'); // "esteghamat dar esfahan"
-slugify('آموزش برنامه‌نویسی ۱۴۰۳');  // "amoozesh-barnamenevisi-1403"
+slugify('آموزش برنامه‌نویسی ۱۴۰۳');  // "amuzesh-barnamenevisi-1403"
 explain('استقامت');                  // per-letter trace: which layer decided what
 ```
 
