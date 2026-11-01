@@ -4,7 +4,7 @@ import { render } from '../../src/render';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const input = $<HTMLTextAreaElement>('input');
 const EXAMPLES = ['استقامت', 'اصفهان', 'کتاب‌های قدیمی', 'تحقیقات دانشگاه تهران', 'مُحَمَّد', 'می‌خواهم به شیراز بروم', 'آموزش برنامه‌نویسی', 'خوشحالم که آمدی', 'قیمت دلار ۱۴۰۳', 'مقایسه‌ی متفاوت'];
-const SRC_FA: Record<string, string> = { model: 'مدل آماری', wazn: 'وزن', morphology: 'ریخت‌شناسی', diacritic: 'اعراب', exception: 'استثنا' };
+const SRC_FA: Record<string, string> = { model: 'مدل آماری', wazn: 'وزن', morphology: 'ریخت‌شناسی', diacritic: 'اعراب' };
 const fa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -31,17 +31,15 @@ function options() {
 
 function wordCard(t: WordTrace & { persian: true }): string {
   const tags: string[] = [];
-  if (t.via === 'exception') tags.push(`<span class="tag exc">از فهرست استثناها</span>`);
+  if (t.functionWord) tags.push(`<span class="tag seg">واژه‌ی دستوری (ثابت)</span>`);
   if (t.wazn) tags.push(`<span class="tag wazn ${t.wazn.accepted ? '' : 'rejected'}" title="فاصله‌ی امتیاز: ${t.wazn.scoreGap.toFixed(2)}">وزن ${t.wazn.name} · ریشه ${[...t.wazn.root].join('-')}${t.wazn.accepted ? '' : ' (رد شد)'}</span>`);
   for (const s of t.segments) if (s.kind !== 'stem') tags.push(`<span class="tag seg">${s.kind === 'prefix' ? 'پیشوند' : 'پسوند'} ${s.text}</span>`);
-  const letters = t.steps.length
-    ? t.steps.map((s) => {
+  const letters = t.steps.map((s) => {
         if (s.letter === '\u200c') return `<div class="L zwnj" title="نیم‌فاصله"><span class="ch">·</span></div>`;
         const src = s.constraints[0]?.source ?? 'model';
         const why = s.constraints.length ? s.constraints.map((c) => `${SRC_FA[c.source]}: ${c.note}`).join('\n') : 'انتخاب مدل آماری';
         return `<div class="L s-${src}" title="${esc(why)}\nبرچسب داخلی: ${esc(s.label || '∅')}"><span class="ch">${s.letter}</span><span class="lb">${esc(render(s.label) || '∅')}</span></div>`;
-      }).join('')
-    : `<div class="L s-exception"><span class="ch">${t.letters}</span><span class="lb">${esc(t.output)}</span></div>`;
+      }).join('');
   return `<div class="word"><div class="word-head"><span class="fa">${esc(t.input)}</span><span class="lat">${esc(t.output)}</span>
     <span class="meta" dir="ltr">/${esc(t.phonemes)}/ · score ${t.score.toFixed(1)}</span>${tags.join('')}</div><div class="letters">${letters}</div></div>`;
 }
@@ -110,11 +108,6 @@ const STEPS: { title: string; text: string; art: string }[] = [
       <text x="150" y="162" text-anchor="middle" font-size="12" fill="#64748b">بهترین مسیر: kard</text>`),
   },
   {
-    title: 'استثناها',
-    text: 'چند صد واژه‌ی پرکاربرد که الگوریتم اشتباه می‌خواند (مثل <code>و</code> ← <code>va</code> یا <code>خواهر</code> ← <code>khahar</code> با واو معدوله) در یک فهرست کوچک نگه داشته می‌شوند. فهرست کوتاه نگه داشته شده تا کتابخانه «حافظه» نباشد، الگوریتم باشد.',
-    art: svg(`${box(20, 20, 260, 34, '#ecfdf5', 'خواهر  →  khahar', 'font-size="15"')}${box(20, 64, 260, 34, '#ecfdf5', 'و  →  va', 'font-size="15"')}${box(20, 108, 260, 34, '#ecfdf5', 'که  →  ke', 'font-size="15"')}`),
-  },
-  {
     title: 'نگارش فینگلیش',
     text: 'در پایان صداها با قرارداد رایج وب ایرانی نوشته می‌شوند و هرگز از <code>x</code> استفاده نمی‌شود: <code>خ=kh</code>، <code>ش=sh</code>، <code>چ=ch</code>، <code>ژ=zh</code>، <code>ق/غ=gh</code>؛ عین و همزه حذف می‌شوند و مصوت‌های کوتاه <code>a e o</code> هستند.',
     art: svg(`${[['خ', 'kh'], ['ش', 'sh'], ['چ', 'ch'], ['ژ', 'zh'], ['ق', 'gh'], ['غ', 'gh'], ['ع', '∅'], ['آ', 'a']].map(([c, l], i) => {
@@ -126,10 +119,10 @@ const STEPS: { title: string; text: string; art: string }[] = [
 $('steps').innerHTML = STEPS.map((s, i) => `<div class="step">${s.art}<div><h3><span class="n">${fa(i + 1)}</span>${s.title}</h3><p>${s.text}</p></div></div>`).join('');
 
 const STATS: [string, string][] = [
-  ['63.4%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه)'],
-  ['68.8%', 'همان دقت، وزن‌دار با بسامد'],
-  ['~31k', 'واژه‌ی یکتا در ثانیه (Node)'],
-  ['99 KB', 'حجم gzip، شامل مدل'],
+  ['63.3%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه)'],
+  ['68.7%', 'همان دقت، وزن‌دار با بسامد'],
+  ['~30k', 'واژه‌ی یکتا در ثانیه (Node)'],
+  ['95 KB', 'حجم gzip، شامل مدل'],
   ['0', 'وابستگی زمان اجرا'],
 ];
 $('stats').innerHTML = STATS.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');

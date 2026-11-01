@@ -19,12 +19,12 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   const model = learnModel(train, opt);
   const learned = learnAffixes(train);
   // keep an affix only if forcing it helps on dev (the corpus spells some pieces inconsistently)
-  const probeM = new Core({ model, affixes: learned, exceptions: '', waznMargins: {} });
+  const probeM = new Core({ model, affixes: learned, waznMargins: {} });
   const gain = new Map<string, number>();
   for (const e of dev) {
     if (!e.word.includes('\u200c')) continue;
-    const on = ok(probeM.word(e.word, { exceptions: false, wazn: false }).output, e.phon);
-    const off = ok(probeM.word(e.word, { exceptions: false, wazn: false, morphology: false }).output, e.phon);
+    const on = ok(probeM.word(e.word, { wazn: false }).output, e.phon);
+    const off = ok(probeM.word(e.word, { wazn: false, morphology: false }).output, e.phon);
     if (on === off) continue;
     const parts = e.word.split('\u200c');
     parts.forEach((t, k) => {
@@ -36,12 +36,12 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   if (log) console.log(`affixes: ${Object.keys(learned).length} learned, dropped on dev: ${[...gain].filter(([, g]) => g < 0).map(([k, g]) => `${k} (${g})`).join(' ') || 'none'}`);
   // wazn margins: precompute, per dev word, the free decode and every pattern's (gap, score, correct),
   // then coordinate ascent over per-pattern margins (off or one of MARGINS) on dev accuracy.
-  const probe = new Core({ model, affixes, exceptions: '', waznMargins: {} });
+  const probe = new Core({ model, affixes, waznMargins: {} });
   type Cand = { name: string; gap: number; score: number; ok: boolean };
   const rows: { free: boolean; cands: Cand[] }[] = [];
   const m = probe.model;
   for (const e of dev) {
-    const segs = probe.word(e.word, { exceptions: false, wazn: false });
+    const segs = probe.word(e.word, { wazn: false });
     const stem = segs.segments.find((x) => x.kind === 'stem');
     if (!stem) continue;
     const matches = matchWazn(stem.text, stem.start);
@@ -85,10 +85,10 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   const waznMargins: Record<string, number> = {};
   for (const [k, v] of margins) waznMargins[k] = v === 1e9 ? 99 : v;
   if (log) console.log(`wazn: ${rows.length} dev words match a pattern · on: ${[...margins].map(([k, v]) => `${k}≤${v === 1e9 ? '∞' : v}`).join(' ')} · dev hits ${cur}`);
-  return { model, affixes, exceptions: '', waznMargins };
+  return { model, affixes, waznMargins };
 }
 
-export function accuracy(core: Core, set: Entry[], layers: Layers = { exceptions: false }, beam?: number) {
+export function accuracy(core: Core, set: Entry[], layers: Layers = {}, beam?: number) {
   let hit = 0, w = 0, wHit = 0;
   for (const e of set) {
     const h = ok(core.word(e.word, layers, {}, beam).output, e.phon);

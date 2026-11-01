@@ -28,11 +28,10 @@ function score(layers: Layers) {
 }
 
 const configs: [string, Layers][] = [
-  ['model only', { exceptions: false, diacritics: false, morphology: false, wazn: false }],
-  ['+ morphology', { exceptions: false, diacritics: false, wazn: false }],
-  ['+ wazn', { exceptions: false, diacritics: false }],
-  ['+ diacritics', { exceptions: false }],
-  ['+ exceptions (full)', {}],
+  ['model only', { diacritics: false, morphology: false, wazn: false }],
+  ['+ morphology', { diacritics: false, wazn: false }],
+  ['+ wazn', { diacritics: false }],
+  ['+ diacritics (full)', {}],
 ];
 console.log(`test words: ${test.length} (unseen stems)\n`);
 console.log('layers                 exact%  phon%  freq-weighted%');

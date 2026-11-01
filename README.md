@@ -9,10 +9,10 @@ slugify('آموزش برنامه‌نویسی ۱۴۰۳');  // "amuzesh-barnamene
 explain('استقامت');                  // per-letter trace: which layer decided what
 ```
 
-Pipeline: normalization → ZWNJ morphology (learned affix table) → Arabic wazn templates → compact graphone n-gram + letter-context model (Viterbi beam 8) → small exception list → Finglish rendering.
+Pipeline: normalization → ZWNJ morphology (learned affix table) → Arabic wazn templates → compact graphone n-gram + letter-context model (Viterbi beam 8) → Finglish; plus a fixed table of 30 function words rendering.
 
 Scripts: `npm test`, `npm run build`, `npm run size`, `npm run eval`, `npm run bench`, `npm run train`, `npm run demo` (port 5180).
 
 ## Benchmarks
 
-Held-out test split (4,367 words whose stems never appear in training): **63.4 % exact** (63.3 % without the optional 447-entry exception list), 68.8 % frequency-weighted; ~31k unique words/s in Node; 99 KB gzip / 86 KB brotli for the whole library including the model. Full numbers, ablations and a head-to-head with other npm packages: [bench/RESULTS.md](bench/RESULTS.md).
+Held-out test split (4,367 words whose stems never appear in training): **63.3 % exact**, 68.7 % frequency-weighted; 86/110 hand-written slug cases; ~30k unique words/s in Node; 95 KB gzip / 83 KB brotli for the whole library including the model. The only fixed pronunciations are 30 closed-class function words (`src/function-words.ts`: و، از، به، که…); no names, places or content-word lists. Full numbers, ablations and a head-to-head with other npm packages: [bench/RESULTS.md](bench/RESULTS.md).

@@ -5,10 +5,10 @@ import { Model, type ModelData } from './model';
 import { morphologyConstraints, type AffixTable, type Segment } from './morphology';
 import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
+import { FUNCTION_WORDS } from './function-words';
 import { matchWazn, waznConstraints, type WaznMatch } from './wazn';
 
 export interface Layers {
-  exceptions?: boolean;
   diacritics?: boolean;
   morphology?: boolean;
   wazn?: boolean;
@@ -17,8 +17,8 @@ export interface Layers {
 export interface WordTrace {
   input: string;
   letters: string;
-  /** Final source of the answer. */
-  via: 'exception' | 'model';
+  /** True when the word is one of the fixed FUNCTION_WORDS. */
+  functionWord?: boolean;
   segments: Segment[];
   wazn?: { name: string; root: string; accepted: boolean; scoreGap: number };
   /** Per letter: chosen label, phonemes and what constrained it. */
@@ -30,26 +30,19 @@ export interface WordTrace {
 
 export interface CoreData {
   model: ModelData;
-  /** "word\tphonemes" lines. */
-  exceptions: string;
   /** Learned ZWNJ affixes (see morphology.ts). */
   affixes: AffixTable;
   /** Accept margin per wazn name (log-prob units). Missing = disabled. */
   waznMargins: Readonly<Record<string, number>>;
 }
 
-const ALL: Required<Layers> = { exceptions: true, diacritics: true, morphology: true, wazn: true };
+const ALL: Required<Layers> = { diacritics: true, morphology: true, wazn: true };
 
 export class Core {
   readonly model: Model;
-  private readonly exceptions = new Map<string, string>();
 
   constructor(readonly data: CoreData) {
     this.model = new Model(data.model);
-    for (const line of data.exceptions.split('\n')) {
-      const t = line.indexOf('\t');
-      if (t > 0) this.exceptions.set(line.slice(0, t), line.slice(t + 1));
-    }
   }
 
   /** Pronounce one already-normalised Persian word (letters + harakat + ZWNJ). */
@@ -58,12 +51,11 @@ export class Core {
     const { letters, marks } = splitDiacritics(word);
     const base = { input: word, letters, segments: [] as Segment[] };
     const hasMarks = marks.some(Boolean);
-    if (L.exceptions && !hasMarks) {
-      const p = this.exceptions.get(letters);
-      if (p !== undefined) {
-        return { ...base, via: 'exception', steps: [], phonemes: p, output: render(p, opt), score: 0,
-          segments: [{ text: letters, start: 0, kind: 'stem' }] };
-      }
+    if (!hasMarks && Object.hasOwn(FUNCTION_WORDS, letters)) {
+      const p = FUNCTION_WORDS[letters];
+      return { ...base, functionWord: true, phonemes: p, output: render(p, opt), score: 0,
+        segments: [{ text: letters, start: 0, kind: 'stem' }],
+        steps: [...letters].map((letter) => ({ letter, label: '', constraints: [] })) };
     }
     const cs: Constraints = [];
     if (L.diacritics && hasMarks) diacriticConstraints(letters, marks, cs);
@@ -92,7 +84,7 @@ export class Core {
     }
     const phonemes = result.labels.join('');
     return {
-      ...base, via: 'model', segments, wazn, phonemes, output: render(phonemes, opt), score: result.score,
+      ...base, segments, wazn, phonemes, output: render(phonemes, opt), score: result.score,
       steps: [...letters].map((letter, i) => ({
         letter, label: result.labels[i] ?? '',
         constraints: (cs[i] ?? []).map(({ source, note }) => ({ source, note })),
@@ -102,7 +94,7 @@ export class Core {
 }
 
 /** The diacritic + morphology constraints `Core.word` would use (training/tuning helper). */
-export function constraintsFor(core: Core, word: string, layers: Layers = { exceptions: false }) {
+export function constraintsFor(core: Core, word: string, layers: Layers = {}) {
   const L = { ...ALL, ...layers };
   const { letters, marks } = splitDiacritics(word);
   const cs: Constraints = [];

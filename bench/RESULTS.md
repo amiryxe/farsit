@@ -1,19 +1,19 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T08:43:02.976Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T08:48:57.476Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
 Exact = rendered Finglish string equals the rendered gold pronunciation. Weighted = each word weighted by log(1+corpus count).
 
-| layers | exact % (no exceptions) | weighted % (no exceptions) | exact % (with exceptions) | weighted % (with exceptions) |
-|---|---|---|---|---|
-| model only | 62.45 | 67.69 | 62.47 | 67.74 |
-| + morphology | 62.42 | 67.69 | 62.45 | 67.74 |
-| + wazn | 63.34 | 68.73 | 63.36 | 68.78 |
-| + diacritics (all layers) | 63.34 | 68.73 | 63.36 | 68.78 |
+| layers | exact % | weighted % |
+|---|---|---|
+| model only | 62.45 | 67.69 |
+| + morphology | 62.42 | 67.69 |
+| + wazn | 63.34 | 68.73 |
+| + diacritics (all layers) | 63.34 | 68.73 |
 
-Leave-one-out (all layers, no exceptions, one layer switched off):
+Leave-one-out (all layers, one layer switched off):
 
 | removed | exact % | Δ |
 |---|---|---|
@@ -21,26 +21,51 @@ Leave-one-out (all layers, no exceptions, one layer switched off):
 | wazn | 62.42 | -0.92 |
 | diacritics | 63.34 | 0.00 |
 
-Hand-written slug cases: **96/110** with exceptions, **86/110** without.
+Hand-written slug cases: **86/110**. Failing:
 
-Exceptions table: 447 entries (optional layer, `layers: { exceptions: false }`).
+- مشهد → `mashad` (want `mashhad`)
+- رشت → `resht` (want `rasht`)
+- اهواز → `ahavaz` (want `ahvaz`)
+- قم → `gham` (want `ghom`)
+- کرج → `karj` (want `karaj`)
+- همدان → `hamdan` (want `hamedan`)
+- اراک → `erak` (want `arak`)
+- خوزستان → `khuzstan` (want `khuzestan`)
+- کردستان → `kardastan` (want `kordestan`)
+- مازندران → `mazanderan` (want `mazandaran`)
+- بوشهر → `bushahr` (want `bushehr`)
+- سمنان → `samanan` (want `semnan`)
+- مدرسه → `modarrese` (want `madrese`)
+- چای → `chaye` (want `chay`)
+- اطلاعات → `ettelaat` (want `etelaat`)
+- سینما → `sinama` (want `sinema`)
+- انگلیسی → `engelisi` (want `englisi`)
+- کامپیوتر → `kampiyutar` (want `kampiyuter`)
+- پاییز → `payiz` (want `paiz`)
+- حسین → `hoseyn` (want `hosein`)
+- مریم → `marim` (want `maryam`)
+- آموزش برنامه‌نویسی پایتون → `amuzesh-barnamenevisi-payatun` (want `amuzesh-barnamenevisi-paiton`)
+- خرید آنلاین → `kharid-anlayn` (want `kharid-anlain`)
+- قرآن → `gharan` (want `ghoran`)
+
+Only fixed list: 30 closed-class function words (src/function-words.ts, always on); no content words, names or places.
 
 ## Speed
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 34.8 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 32.2 µs/word · 31,021 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 50,466 words/s |
-| load: import dist/index.js (median of 7 fresh processes) | 1.8 ms |
-| load: first call incl. model decode (median) | 16.4 ms |
+| cold (first 1000 words, fresh JIT) | 29.2 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 33.1 µs/word · 30,175 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 50,613 words/s |
+| load: import dist/index.js (median of 7 fresh processes) | 1.4 ms |
+| load: first call incl. model decode (median) | 13.6 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 183.8 KB | 99.2 KB | 86.2 KB |
-| model data (src/generated/data.ts) | 170.5 KB | 93.4 KB | 80.7 KB |
+| dist/index.js (whole library, minified) | 176.3 KB | 95.5 KB | 83.0 KB |
+| model data (src/generated/data.ts) | 162.0 KB | 89.3 KB | 77.4 KB |
 
 ## Head-to-head (same 4367 test words)
 
@@ -48,45 +73,27 @@ Every output and every gold string go through the same normalization before comp
 `strict`: lowercase, a–z only, aa→a, ee→i, oo→u, ou→u, q→gh, x→kh, w→v, ei→ey. `lenient`: strict + doubled letters collapsed + final vowel+h → vowel.
 Note: competitors that ship word lists (pinglish, persian-to-pinglish default lexicon, @pinooxhq) may contain test words; ours never saw these stems.
 
-pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 83.77% on those. On the other 3209 words pinglish scores **54.60%** vs persian-slug (no exceptions) **64.97%**.
+pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 83.77% on those. On the other 3209 words pinglish scores **54.60%** vs persian-slug **64.97%**.
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this, no exceptions) | 63.43 | 64.37 | 68.80 | 33.9 | 99.2 KB |
-| persian-slug (this, with exceptions) | 63.45 | 64.39 | 68.85 | 33.9 | 99.2 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 40.2 | 7.2 KB |
-| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 40.2 | 7.2 KB |
-| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 14.7 | 352.5 KB |
+| persian-slug (this) | 63.43 | 64.37 | 68.80 | 36.0 | 95.5 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 41.7 | 7.2 KB |
+| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 41.5 | 7.2 KB |
+| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 15.4 | 352.5 KB |
 | @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.3 | 6.0 KB |
 | f2f 0.1.0 simplef2f | 16.12 | 16.42 | 20.34 | 1.3 | 1.1 KB |
 
-## Before → after (phase 2, same script run on commit e5a0561 vs this commit)
+## History
 
-| metric | before (e5a0561) | after |
-|---|---|---|
-| test exact, all layers, no exceptions | 61.87 % | 63.34 % |
-| test exact, with exceptions | 61.90 % | 63.36 % |
-| test freq-weighted, with exceptions | 66.68 % | 68.78 % |
-| model-only exact | 60.71 % | 62.45 % |
-| slug cases (with / without exceptions) | 95 / 88 | 96 / 86 |
-| warm µs/word (no memo) | 72.1 | 32.0 |
-| running text words/s | 25.1k | 42.7k |
-| first call incl. model decode | 11.1 ms | 17.4 ms |
-| dist/index.js gzip / brotli | 123.5 / 107.5 KB | 99.2 / 86.2 KB |
+| metric | e5a0561 (447 exceptions) | 9c51fc6 (447 exceptions) | now (30 function words only) |
+|---|---|---|---|
+| test exact | 61.90 % | 63.36 % | 63.34 % |
+| test freq-weighted | 66.68 % | 68.78 % | 68.73 % |
+| slug cases | 95/110 | 96/110 | 86/110 |
+| warm µs/word | 72.1 | 32.0 | 33.1 |
+| dist gzip / brotli | 123.5 / 107.5 KB | 99.2 / 86.2 KB | 95.5 / 83.0 KB |
 
-Timings vary ±10 % run to run on the same machine.
+The 10 slug cases lost are words the old list covered by lookup (e.g. مشهد, رشت, اهواز, قم, کرج were in it); they now come from the model alone. Two purely orthographic rules were tried on dev and rejected: "final ی after ا/و is a glide" (dev 63.46 → 57.91) and "no ezafe -e at word end" (→ 58.76) — the gold data keeps ezafe-style endings, so they hurt.
 
-## Where the gains came from (dev split, all layers with exceptions; tuned on dev only)
-
-| change | dev exact |
-|---|---|
-| new decoder + pruned trie model (θ=6, quantized, stored back-offs), smaller model | 62.69 |
-| coda rule: no word may end in 3+ consonants when an alternative exists | 63.13 (+0.44 incl. re-train) |
-| beam 6 → 8 | 63.23 (+0.10) |
-| per-affix dev selection (6 harmful suffix rules switched off for constraints) | included above |
-| 6 new wazn patterns + coordinate-ascent margins per pattern | 63.44 (+0.21) |
-| tanvin rule (فعلاً → fa'lan) in diacritics | small; fixes slug cases like حتماً |
-
-Size trade-off measured on dev (model-only / full): θ=4 → 63.20/63.95 at 109 KB gz model; θ=5 → 61.87/62.90 at 95 KB; θ=6 (shipped) → 61.66/62.69 at 85 KB. So the < 100 KB budget costs ≈1.3 points versus θ=4.
-
-Reproduce: `npm run build && npx tsx bench/report.ts --competitors` (competitors: `cd bench/competitors && npm ci`).
+Reproduce: `npm run build && npx tsx bench/report.ts --competitors` (competitors: `cd bench/competitors && npm ci`), then re-append this section.

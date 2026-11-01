@@ -70,5 +70,13 @@ describe('explain', () => {
 describe('handmade slug cases', () => {
   let pass = 0;
   for (const [fa, want] of SLUG_CASES) if (slugify(fa) === want) pass++;
-  it(`≥ 85% of ${SLUG_CASES.length} handmade cases`, () => expect(pass / SLUG_CASES.length).toBeGreaterThanOrEqual(0.85));
+  // no names/places list any more: cities and proper names come from the model alone (see bench/RESULTS.md)
+  it(`≥ 75% of ${SLUG_CASES.length} handmade cases`, () => expect(pass / SLUG_CASES.length).toBeGreaterThanOrEqual(0.75));
+});
+
+describe('function words', () => {
+  it('reads the fixed closed-class words', () => {
+    expect(transliterate('و از به با را که')).toBe('va az be ba ra ke');
+    expect(explain('و').tokens[0]).toMatchObject({ functionWord: true });
+  });
 });

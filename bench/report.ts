@@ -12,6 +12,7 @@ import { Core, type Layers } from '../src/core';
 import { DATA } from '../src/generated/data';
 import { render } from '../src/render';
 import { slugify, transliterate } from '../src/index';
+import { FUNCTION_WORDS } from '../src/function-words';
 import { SLUG_CASES } from '../test/cases';
 import { loadLexicon, splitOf } from '../tools/data';
 
@@ -33,7 +34,6 @@ function acc(f: (w: string) => string, norm: (s: string) => string = (s) => s) {
   for (let i = 0; i < test.length; i++) if (norm(f(test[i].word)) === norm(gold[i])) { ok++; wOk += wts[i]; }
   return { exact: (100 * ok) / test.length, weighted: (100 * wOk) / W };
 }
-const OFF = { exceptions: false, diacritics: false, morphology: false, wazn: false };
 md('# persian-slug benchmark results');
 md();
 md(`Generated ${new Date().toISOString()} · Node ${process.version} · ${process.platform}/${process.arch}`);
@@ -42,8 +42,8 @@ md(`## Accuracy (test split: ${test.length} words, stems never seen in training)
 md();
 md('Exact = rendered Finglish string equals the rendered gold pronunciation. Weighted = each word weighted by log(1+corpus count).');
 md();
-md('| layers | exact % (no exceptions) | weighted % (no exceptions) | exact % (with exceptions) | weighted % (with exceptions) |');
-md('|---|---|---|---|---|');
+md('| layers | exact % | weighted % |');
+md('|---|---|---|');
 const configs: [string, Layers][] = [
   ['model only', { diacritics: false, morphology: false, wazn: false }],
   ['+ morphology', { diacritics: false, wazn: false }],
@@ -51,26 +51,28 @@ const configs: [string, Layers][] = [
   ['+ diacritics (all layers)', {}],
 ];
 for (const [name, l] of configs) {
-  const a = acc((w) => core.word(w, { ...l, exceptions: false }).output);
-  const b = acc((w) => core.word(w, l).output);
-  md(`| ${name} | ${pct(a.exact)} | ${pct(a.weighted)} | ${pct(b.exact)} | ${pct(b.weighted)} |`);
+  const a = acc((w) => core.word(w, l).output);
+  md(`| ${name} | ${pct(a.exact)} | ${pct(a.weighted)} |`);
 }
 md();
-md('Leave-one-out (all layers, no exceptions, one layer switched off):');
+md('Leave-one-out (all layers, one layer switched off):');
 md();
 md('| removed | exact % | Δ |');
 md('|---|---|---|');
-const fullNo = acc((w) => core.word(w, { exceptions: false }).output).exact;
+const fullNo = acc((w) => core.word(w, {}).output).exact;
 for (const k of ['morphology', 'wazn', 'diacritics'] as const) {
-  const a = acc((w) => core.word(w, { exceptions: false, [k]: false }).output).exact;
+  const a = acc((w) => core.word(w, { [k]: false }).output).exact;
   md(`| ${k} | ${pct(a)} | ${(a - fullNo).toFixed(2)} |`);
 }
-let slugOk = 0, slugOkNo = 0;
-for (const [fa, want] of SLUG_CASES) { slugOk += +(slugify(fa) === want); slugOkNo += +(slugify(fa, { layers: { exceptions: false } }) === want); }
+let slugOk = 0;
+const slugFails: string[] = [];
+for (const [fa, want] of SLUG_CASES) { const got = slugify(fa); if (got === want) slugOk++; else slugFails.push(`${fa} → \`${got}\` (want \`${want}\`)`); }
 md();
-md(`Hand-written slug cases: **${slugOk}/${SLUG_CASES.length}** with exceptions, **${slugOkNo}/${SLUG_CASES.length}** without.`);
+md(`Hand-written slug cases: **${slugOk}/${SLUG_CASES.length}**. Failing:`);
 md();
-md(`Exceptions table: ${DATA.exceptions.split('\n').filter(Boolean).length} entries (optional layer, \`layers: { exceptions: false }\`).`);
+for (const f of slugFails) md(`- ${f}`);
+md();
+md(`Only fixed list: ${Object.keys(FUNCTION_WORDS).length} closed-class function words (src/function-words.ts, always on); no content words, names or places.`);
 
 // ---------- speed ----------
 md();
@@ -132,8 +134,7 @@ if (args.includes('--competitors')) {
     .replace(/q/g, 'gh').replace(/x/g, 'kh').replace(/w/g, 'v').replace(/ei/g, 'ey').replace(/ghh/g, 'gh');
   const lenient = (s: string) => strict(s).replace(/([a-z])\1+/g, '$1').replace(/([aeiou])h$/, '$1');
   const systems: [string, (w: string) => string][] = [
-    ['persian-slug (this, no exceptions)', (w) => core.word(w, { exceptions: false }).output],
-    ['persian-slug (this, with exceptions)', (w) => core.word(w).output],
+    ['persian-slug (this)', (w) => core.word(w).output],
     [`persian-to-pinglish ${ver('persian-to-pinglish')} (default lexicon)`, (w) => p2p.toPinglish(w)],
     [`persian-to-pinglish ${ver('persian-to-pinglish')} (no lexicon)`, (w) => p2p.toPinglish(w, { useDefaultLexicon: false })],
     [`pinglish ${ver('pinglish')}`, (w) => pg(w)],
@@ -161,10 +162,10 @@ if (args.includes('--competitors')) {
     test.forEach((e, i) => {
       const hit = strict(String(pg(e.word))) === strict(gold[i]);
       if (pgSrc.includes('"' + e.word + '"')) inOk += +hit;
-      else { outOk += +hit; ourOut += +(strict(core.word(e.word, { exceptions: false }).output) === strict(gold[i])); }
+      else { outOk += +hit; ourOut += +(strict(core.word(e.word).output) === strict(gold[i])); }
     });
     const nOut = test.length - inPg;
-    md(`pinglish (352 KB gz) ships a large whole-word dictionary: ${inPg}/${test.length} (${pct((100 * inPg) / test.length)}%) test words appear verbatim in its table; it scores ${pct((100 * inOk) / inPg)}% on those. On the other ${nOut} words pinglish scores **${pct((100 * outOk) / nOut)}%** vs persian-slug (no exceptions) **${pct((100 * ourOut) / nOut)}%**.`);
+    md(`pinglish (352 KB gz) ships a large whole-word dictionary: ${inPg}/${test.length} (${pct((100 * inPg) / test.length)}%) test words appear verbatim in its table; it scores ${pct((100 * inOk) / inPg)}% on those. On the other ${nOut} words pinglish scores **${pct((100 * outOk) / nOut)}%** vs persian-slug **${pct((100 * ourOut) / nOut)}%**.`);
   }
   md();
   md('| system | strict % | lenient % | weighted strict % | µs/word | main file gz |');
