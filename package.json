@@ -66,6 +66,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@typescript/typescript6": "^6.0.2",
+    "next-persian-fonts": "^1.5.0",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

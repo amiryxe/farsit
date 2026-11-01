@@ -28,8 +28,15 @@ explain('استقامت');                    // per-letter trace of every decis
 ## Install
 
 ```sh
-npm install farsit
+npm install farsit   # or: pnpm add farsit · yarn add farsit
 ```
+
+```ts
+import { transliterate, slugify, explain } from 'farsit';        // ESM
+const { transliterate, slugify, explain } = require('farsit');  // CommonJS
+```
+
+Types are included and work with `moduleResolution` `bundler`, `node16` and `nodenext`. No Node-specific APIs, so it runs in browsers, Node, and edge/worker runtimes, fully offline.
 
 ## API
 
@@ -42,7 +49,21 @@ npm install farsit
 | `beam` | `8` | Viterbi beam width. |
 
 ### `slugify(text, options?) → string`
-Takes all the options above, plus `separator` (`'-'`), `lowercase` (`true`), `maxLength` (cuts at a word boundary) and `keepDigits` (`true`; Persian and Arabic digits become ASCII).
+Takes all the options above, plus:
+
+| option | default | |
+|---|---|---|
+| `separator` | `'-'` | Word separator. |
+| `lowercase` | `true` | Lowercase Latin letters. |
+| `maxLength` | none | Maximum length; cuts at a word boundary. |
+| `keepDigits` | `true` | Keep digits (Persian and Arabic digits become ASCII). |
+
+```ts
+slugify('سفر به اصفهان ۱۴۰۳', { separator: '_' });   // "safar_be_esfahan_1403"
+slugify('سفر به اصفهان ۱۴۰۳', { keepDigits: false }); // "safar-be-esfahan"
+slugify('آموزش برنامه‌نویسی با تایپ‌اسکریپت', { maxLength: 25 }); // "amuzesh-barnamenevisi-ba"
+slugify('نور خورشید', { longU: 'oo' });               // "noor-khorshid"
+```
 
 ### `explain(text, options?) → Explanation`
 Returns the normalised input, the output, and for each token its segments, the wazn match, tanvin and ezafe flags, and the per-letter labels with the constraints that produced them.
@@ -78,7 +99,7 @@ See [bench/RESULTS.md](bench/RESULTS.md) for the full numbers, the ablations and
 
 ## Development
 
-`npm test` · `npm run build` · `npm run size` (150 KB gzip budget) · `npm run eval` · `npm run bench` · `npm run train` · `npm run demo` (http://localhost:5180) · `npx tsx tools/regress.ts` (diffs every output against `bench/baseline.json`)
+`npm test` · `npm run build` · `npm run size` (150 KB gzip budget) · `npm run eval` · `npm run bench` · `npm run train` · `npm run demo` (http://localhost:5180) · `npm run demo:build` (GitHub Pages build, base `/farsit/`) · `npx tsx tools/regress.ts` (diffs every output against `bench/baseline.json`)
 
 ## License
 

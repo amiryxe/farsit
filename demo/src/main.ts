@@ -60,7 +60,7 @@ input.addEventListener('input', update);
 document.querySelectorAll('.opts input').forEach((el) => el.addEventListener('input', update));
 document.querySelectorAll<HTMLButtonElement>('button.copy').forEach((b) => {
   b.onclick = async () => {
-    const text = b.dataset.copy ?? $(b.dataset.target!).textContent ?? '';
+    const text = b.dataset.copy ?? (b.dataset.target ? $(b.dataset.target) : b.closest('.code')?.querySelector('pre'))?.textContent ?? '';
     try { await navigator.clipboard.writeText(text); b.textContent = 'کپی شد ✓'; } catch { b.textContent = 'خطا'; }
     setTimeout(() => { b.textContent = 'کپی'; }, 1400);
   };
@@ -71,7 +71,7 @@ const box = (x: number, y: number, w: number, h: number, fill: string, text: str
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}"/><text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" ${opts}>${text}</text>`;
 const arrow = (x1: number, y1: number, x2: number, y2: number, c = '#94a3b8') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2" marker-end="url(#ah)"/>`;
-const svg = (body: string, h = 170) => `<svg viewBox="0 0 300 ${h}" font-family="Vazirmatn" font-size="17" direction="rtl">
+const svg = (body: string, h = 170) => `<svg viewBox="0 0 300 ${h}" font-family="Vazirmatn Variable, sans-serif" font-size="17" direction="rtl">
   <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>${body}</svg>`;
 const mono = 'font-family="ui-monospace,Menlo,monospace" font-size="15" direction="ltr"';
 
@@ -146,3 +146,24 @@ const STATS: [string, string][] = [
 $('stats').innerHTML = STATS.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
 
 update();
+
+// install tabs (npm / pnpm / yarn)
+document.querySelectorAll<HTMLElement>('.tabs').forEach((tabs) => {
+  const pre = tabs.nextElementSibling!.querySelector('pre')!;
+  tabs.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+    b.onclick = () => {
+      tabs.querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      pre.textContent = b.dataset.cmd!;
+    };
+  });
+});
+
+// live GitHub star count; the button works without it
+fetch('https://api.github.com/repos/amiryxe/farsit', { headers: { Accept: 'application/vnd.github+json' } })
+  .then((r) => (r.ok ? r.json() : Promise.reject()))
+  .then((j: { stargazers_count?: number }) => {
+    if (typeof j.stargazers_count !== 'number' || j.stargazers_count < 1) return;
+    const n = j.stargazers_count.toLocaleString('fa-IR');
+    document.querySelectorAll('.star-btn .count').forEach((el) => { el.textContent = n; });
+  })
+  .catch(() => {});

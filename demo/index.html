@@ -8,11 +8,20 @@
 </head>
 <body>
   <header class="hero">
+    <nav class="wrap topbar" aria-label="ناوبری">
+      <a class="brand" href="#" dir="ltr">farsit</a>
+      <div class="topnav"><a href="#playground" class="hide-sm">آزمایش</a><a href="#docs">راهنما</a><a href="#how" class="hide-sm">چطور کار می‌کند</a><a class="star-btn" href="https://github.com/amiryxe/farsit" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.540 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.170-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.120.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>ستاره</span><svg class="star-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span class="count" dir="ltr"></span></a></div>
+    </nav>
     <div class="wrap hero-grid">
       <div>
-        <span class="badge">آفلاین · بدون وابستگی · بدون هوش مصنوعی</span>
         <h1 dir="ltr">farsit</h1>
-        <p class="lead">تبدیل دقیق فارسی به فینگلیش؛ بدون هوش مصنوعی، بدون فرهنگ لغت، بدون وابستگی. اسلاگ هم دارد.</p>
+        <p class="lead">تبدیل دقیق فارسی به فینگلیش، با اسلاگ آماده برای URL</p>
+        <ul class="pills" aria-label="ویژگی‌ها">
+          <li class="pill"><svg stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4M3 3l18 18"/></svg>بدون هوش مصنوعی</li>
+          <li class="pill"><svg stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M3 3l18 18"/></svg>بدون فرهنگ لغت</li>
+          <li class="pill"><svg stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>بدون وابستگی</li>
+        </ul>
+
         <p class="sub">برای اسلاگ URL، نام کاربری و ایمیل از نام‌های فارسی، نام فایل لاتین، فرم‌های فقط‌لاتین و جستجوی فینگلیش؛ کاملاً آفلاین، در مرورگر یا Node.</p>
         <div class="install" dir="ltr"><code><span class="prompt">$</span> npm install farsit</code><button class="copy" data-copy="npm install farsit" aria-label="کپی دستور نصب">کپی</button></div>
       </div>
@@ -20,7 +29,7 @@
   </header>
 
   <main class="wrap">
-    <section class="card playground" aria-label="آزمایش زنده">
+    <section class="card playground" id="playground" aria-label="آزمایش زنده">
       <label class="lbl" for="input">متن فارسی</label>
       <textarea id="input" rows="2" spellcheck="false">تقریباً همه‌ی خاطره‌های قشنگ مسافرت به شیراز ۱۴۰۳</textarea>
       <div class="examples" id="examples" aria-label="نمونه‌ها"></div>
@@ -63,14 +72,106 @@
       <div id="trace" class="trace"></div>
     </section>
 
-    <section class="how">
+    <section class="how" id="how">
       <h2>چطور کار می‌کند؟</h2>
       <p class="muted">هر حرف فارسی یک «برچسب» می‌گیرد: صدای خودش و مصوتِ کوتاهی که بعدش می‌آید. مشکل اصلی فارسی همین مصوت‌های نانوشته است؛ «کرد» می‌تواند kard، kord یا kerd باشد. لایه‌ها از قطعی به احتمالی چیده شده‌اند و همه به یک زبان حرف می‌زنند: «برای این حرف فقط این برچسب‌ها مجازند».</p>
       <div class="steps" id="steps"></div>
     </section>
 
+    <section class="docs" id="docs">
+      <h2>راهنمای استفاده</h2>
+      <ul class="toc">
+        <li><a href="#d-install">نصب</a></li><li><a href="#d-import">وارد کردن</a></li><li><a href="#d-tr">transliterate</a></li>
+        <li><a href="#d-slug">slugify</a></li><li><a href="#d-explain">explain</a></li><li><a href="#d-ts">تایپ‌اسکریپت</a></li><li><a href="#d-env">محیط‌ها و حجم</a></li>
+      </ul>
+
+      <h3 id="d-install">نصب</h3>
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-cmd="npm install farsit">npm</button><button type="button" role="tab" aria-selected="false" data-cmd="pnpm add farsit">pnpm</button><button type="button" role="tab" aria-selected="false" data-cmd="yarn add farsit">yarn</button></div>
+<div class="code"><pre><code>npm install farsit</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+
+      <h3 id="d-import">وارد کردن</h3>
+      <p>بسته هر دو قالب ESM و CommonJS را دارد و نوع‌های TypeScript همراهش است.</p>
+<div class="code"><pre><code>// ESM
+import { transliterate, slugify, explain } from 'farsit';
+
+// CommonJS
+const { transliterate, slugify, explain } = require('farsit');</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+
+      <h3 id="d-tr"><code>transliterate(text, options?) → string</code></h3>
+      <p>متن فارسی را به فینگلیش برمی‌گرداند. هر چیزی که فارسی نیست (حروف لاتین، نشانه‌ها) دست‌نخورده می‌ماند و اعداد فارسی و عربی لاتین می‌شوند.</p>
+<div class="code"><pre><code>transliterate('استقامت');               // "esteghamat"
+transliterate('سفر به اصفهان ۱۴۰۳');    // "safar be esfahan 1403"
+transliterate('مُحَمَّد');                // "mohammad"          (diacritics)
+transliterate('نسبتا');                 // "nesbatan"          (implicit tanvin)
+transliterate('پارچه های زیبا');        // "parche haye ziba"  (phrase ezafe)
+transliterate('Hello دنیا!');           // "Hello donya!"</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+      <div class="tbl"><table class="opt"><thead><tr><th>گزینه</th><th>نوع</th><th>پیش‌فرض</th><th>توضیح</th></tr></thead><tbody>
+        <tr><td><code>ezafe</code></td><td><code>boolean</code></td><td><code>true</code></td><td>کسره‌ی اضافه در عبارت: واژه‌ای که به «ی» میانجی ختم می‌شود (<code>‌های</code>، <code>درختای</code>، <code>خانه‌ی</code>) و بعدش واژه‌ی محتوایی همان عبارت می‌آید، <code>e</code> می‌گیرد. در پایان عبارت، پیش از نشانه‌گذاری، حرف ربط/اضافه، فعل ربطی و فعل‌های <code>می‌</code>دار اعمال نمی‌شود. روی تک‌واژه اثری ندارد.</td></tr>
+        <tr><td><code>longU</code></td><td><code>'u' | 'oo'</code></td><td><code>'u'</code></td><td>نگارش «او» بلند: <code>nur</code> یا <code>noor</code>.</td></tr>
+        <tr><td><code>layers</code></td><td><code>{ diacritics?, morphology?, wazn? }</code></td><td>همه روشن</td><td>خاموش کردن تک‌تک لایه‌ها، مثلاً <code>{ wazn: false }</code>.</td></tr>
+        <tr><td><code>beam</code></td><td><code>number</code></td><td><code>8</code></td><td>پهنای پرتوی جستجوی ویتربی. بیشتر یعنی کمی دقیق‌تر و کندتر.</td></tr>
+      </tbody></table></div>
+<div class="code"><pre><code>transliterate('نور', { longU: 'oo' });               // "noor"
+transliterate('پارچه های زیبا', { ezafe: false });   // "parche hay ziba"</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+
+      <h3 id="d-slug"><code>slugify(text, options?) → string</code></h3>
+      <p>اسلاگ URL می‌سازد. همه‌ی گزینه‌های <code>transliterate</code> را هم می‌پذیرد، به‌علاوه‌ی این‌ها:</p>
+      <div class="tbl"><table class="opt"><thead><tr><th>گزینه</th><th>نوع</th><th>پیش‌فرض</th><th>توضیح</th></tr></thead><tbody>
+        <tr><td><code>separator</code></td><td><code>string</code></td><td><code>'-'</code></td><td>جداکننده‌ی واژه‌ها.</td></tr>
+        <tr><td><code>lowercase</code></td><td><code>boolean</code></td><td><code>true</code></td><td>کوچک کردن حروف لاتین.</td></tr>
+        <tr><td><code>maxLength</code></td><td><code>number</code></td><td>بدون محدودیت</td><td>حداکثر طول؛ در مرز واژه بریده می‌شود.</td></tr>
+        <tr><td><code>keepDigits</code></td><td><code>boolean</code></td><td><code>true</code></td><td>نگه‌داشتن اعداد (اعداد فارسی و عربی لاتین می‌شوند).</td></tr>
+      </tbody></table></div>
+<div class="code"><pre><code>slugify('سفر به اصفهان ۱۴۰۳');                          // "safar-be-esfahan-1403"
+slugify('سفر به اصفهان ۱۴۰۳', { separator: '_' });      // "safar_be_esfahan_1403"
+slugify('سفر به اصفهان ۱۴۰۳', { keepDigits: false });   // "safar-be-esfahan"
+slugify('آموزش React در تهران');                        // "amuzesh-react-dar-tehran"
+slugify('آموزش React در تهران', { lowercase: false });  // "amuzesh-React-dar-tehran"
+slugify('آموزش برنامه‌نویسی با تایپ‌اسکریپت', { maxLength: 25 });
+                                                        // "amuzesh-barnamenevisi-ba"
+slugify('نور خورشید', { longU: 'oo' });                  // "noor-khorshid"</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+
+      <h3 id="d-explain"><code>explain(text, options?) → Explanation</code></h3>
+      <p>همان خروجی <code>transliterate</code> را می‌دهد، به‌همراه همه‌ی تصمیم‌هایی که هر لایه گرفته؛ برای اشکال‌زدایی، آموزش تلفظ و همین صفحه‌ی دمو.</p>
+<div class="code"><pre><code>const e = explain('درختای بلند');
+e.output;       // "derakhtaye boland"
+e.normalized;   // "درختای بلند"
+e.tokens[0];
+// {
+//   persian: true, input: 'درختای', letters: 'درختای',
+//   segments: [{ text: 'درختای', start: 0, kind: 'stem' }],
+//   tanvin: false, phonemes: 'deraxtAy', output: 'derakhtaye',
+//   score: -17.67, ezafe: true,
+//   steps: [{ letter: 'د', label: 'de', constraints: [] }, …]
+// }
+e.tokens[1];    // { text: ' ', persian: false }</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+      <p>شکل کلی: <code>{ input, normalized, output, tokens }</code>. هر توکن فارسی یک <code>WordTrace</code> است: <code>segments</code> (پیشوند، ریشه، پسوند)، <code>wazn</code> (نام وزن، ریشه، پذیرفته‌شدن و فاصله‌ی امتیاز؛ فقط وقتی وزنی بررسی شده)، <code>functionWord</code>، <code>tanvin</code>، <code>ezafe</code>، <code>phonemes</code>، <code>score</code> و <code>steps</code> که برای هر حرف برچسب انتخاب‌شده و محدودیت‌ها (<code>source</code>: <code>model</code>، <code>wazn</code>، <code>morphology</code> یا <code>diacritic</code>) را نشان می‌دهد. توکن‌های غیرفارسی فقط <code>{ text, persian: false }</code> هستند.</p>
+      <p>همچنین صادر می‌شوند: <code>normalize</code> (یکسان‌سازی حروف عربی و فارسی، اعداد و نیم‌فاصله؛ <code>normalize('كتاب ۱۴۰۳')</code> ← <code>"کتاب 1403"</code>) و <code>WAZNS</code>.</p>
+
+      <h3 id="d-ts">تایپ‌اسکریپت</h3>
+      <p>نوع‌ها همراه بسته‌اند و با <code>moduleResolution</code> از نوع <code>bundler</code>، <code>node16</code> و <code>nodenext</code> کار می‌کنند.</p>
+<div class="code"><pre><code>import { slugify, type SlugifyOptions, type TransliterateOptions, type Explanation } from 'farsit';
+
+const opts: SlugifyOptions = { maxLength: 60, longU: 'oo' };
+const slug: string = slugify('عنوان مقاله', opts);</code></pre><button class="copy" type="button" aria-label="کپی کد">کپی</button></div>
+
+      <h3 id="d-env">محیط‌ها و حجم</h3>
+      <div class="support">
+        <div><b>مرورگر</b>همه‌ی مرورگرهای مدرن، با هر باندلری (Vite، webpack، esbuild).</div>
+        <div><b>Node.js</b>هم <code>import</code> و هم <code>require</code>.</div>
+        <div><b>Edge و Worker</b>بدون هیچ API مخصوص Node؛ کاملاً آفلاین و بدون درخواست شبکه.</div>
+        <div><b>حجم</b>حدود ۱۴۷ کیلوبایت gzip (۱۲۹ با brotli)، شامل مدل؛ بدون وابستگی.</div>
+      </div>
+    </section>
+
+    <section class="cta" id="star">
+      <p>اگه farsit به کارت اومد، با ستاره دادن در گیت‌هاب حمایتش کن ⭐</p>
+      <p class="muted">هر ستاره کمک می‌کند آدم‌های بیشتری پیدایش کنند. باگ یا پیشنهادی هم داشتی، در گیت‌هاب بگو.</p>
+      <a class="star-btn" href="https://github.com/amiryxe/farsit" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.540 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.170-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.120.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>ستاره بده در گیت‌هاب</span><svg class="star-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span class="count" dir="ltr"></span></a>
+    </section>
+
   </main>
-  <footer class="wrap muted"><span dir="ltr">farsit</span> · داده‌ی آموزش: HomoRich G2P (CC0) · فونت‌ها: وزیرمتن و استعداد (OFL) · کد: MIT</footer>
+  <footer class="wrap muted"><span dir="ltr">farsit</span> · داده‌ی آموزش: HomoRich G2P (CC0) · فونت: وزیرمتن (OFL) · کد: MIT</footer>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
