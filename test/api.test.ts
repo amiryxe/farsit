@@ -8,10 +8,17 @@ describe('headline words', () => {
   it('اصفهان → esfahan', () => expect(transliterate('اصفهان')).toBe('esfahan'));
 });
 
-describe('implicit tanvin (rule-based, no word list)', () => {
-  const yes: [string, string][] = [['کاملا', 'kamelan'], ['مستقیما', 'mostaghiman'], ['فورا', 'foran'], ['اصلا', 'aslan'], ['حتما', 'hatman'], ['تقریبا', 'taghriban'], ['دقیقا', 'daghighan']];
+describe('implicit tanvin (structural, no word list)', () => {
+  const yes: [string, string][] = [
+    ['صراحتا', 'serahatan'], ['نسبتا', 'nesbatan'], ['نهایتا', 'nahayatan'], ['حقیقتا', 'haghighatan'], ['طبیعتا', 'tabiatan'], // ta marbuta
+    ['ضمنا', 'zemnan'], ['شخصا', 'shakhsan'], ['قطعا', 'ghatan'], ['بعدا', 'badan'], ['قبلا', 'ghablan'], ['فعلا', 'felan'], ['حتما', 'hatman'], ['اصلا', 'aslan'], // فَعل
+    ['واقعا', 'vaghean'], ['ظاهرا', 'zaheran'], ['دائما', 'daeman'], ['اخیرا', 'akhiran'], ['اساسا', 'asasan'], ['عموما', 'omuman'], ['دقیقا', 'daghighan'], // فاعل/فعیل/فعال/فعول
+    ['اتفاقا', 'ettefaghan'], ['احتمالا', 'ehtemalan'], ['مخصوصا', 'makhsusan'], ['معمولا', 'mamulan'], ['مجددا', 'mojaddadan'], ['تدریجا', 'tadrijan'], ['تقریبا', 'taghriban'], ['مستقیما', 'mostaghiman'], // derived
+  ];
   for (const [fa, en] of yes) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
-  const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra']];
+  const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra'],
+    ['دریا', 'darya'], ['زیبا', 'ziba'], ['دانا', 'dana'], ['توانا', 'tavana'], ['بینا', 'bina'], ['آشنا', 'ashna'], ['چرا', 'chera'], ['کجا', 'koja'], ['حالا', 'hala'], ['بالا', 'bala'], ['پیدا', 'peyda'], ['هوا', 'hava'], ['صدا', 'seda'], ['سینما', 'sinama'], ['بیا', 'biya'],
+    ['تقاضا', 'taghaza'], ['اکتفا', 'ektefa']]; // defective masdars
   for (const [fa, en] of no) it(`${fa} keeps no tanvin`, () => expect(transliterate(fa)).toBe(en));
 });
 

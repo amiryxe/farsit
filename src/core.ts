@@ -5,6 +5,7 @@ import { Model, type ModelData } from './model';
 import { morphologyConstraints, type AffixTable, type Segment } from './morphology';
 import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
+import { tanvinReason, tanvinShape } from './tanvin';
 import { FUNCTION_WORDS } from './function-words';
 import { marginKey, matchWazn, waznConstraints, type WaznMatch } from './wazn';
 
@@ -29,9 +30,6 @@ export interface WordTrace {
   output: string;
   score: number;
 }
-
-/** Minimum log-score by which the stem alone must beat the ا-final spelling for implicit tanvin. */
-const TANVIN_STEM_GAIN = 1.5;
 
 export interface CoreData {
   model: ModelData;
@@ -92,25 +90,23 @@ export class Core {
       }
     }
     let tanvin = false;
-    // implicit tanvin (کاملا → kamelan): the stem without ا fits an Arabic pattern AND the model finds
-    // the stem more word-like on its own than the full spelling (آقا، دنیا، تنها fail one of the two).
-    if (L.wazn && !hasMarks && letters.length >= 3 && letters.endsWith('ا') && result.labels[letters.length - 1] !== 'an') {
-      const stem = segments.find((s) => s.kind === 'stem');
-      const ms = stem && stem.start + stem.text.length === letters.length ? matchWazn(stem.text, stem.start).filter((m) => m.suffix === 'ا') : [];
-      if (ms.length) {
-        const sl = letters.slice(0, -1);
-        const stemScore = this.model.decode(sl, toFilters(cs.slice(0, -1)), beam).score;
-        if (stemScore - result.score >= TANVIN_STEM_GAIN) {
-          let best: { r: typeof result; cs: Constraints } | undefined;
-          for (const m of ms) {
-            const c2: Constraints = cs.map((x) => (x ? [...x] : x));
-            waznConstraints(m, c2);
-            const r = this.model.decode(letters, toFilters(c2), beam);
-            if (!best || r.score > best.r.score) best = { r, cs: c2 };
-          }
-          if (best && best.r.labels[letters.length - 1] === 'an') { result = best.r; tanvin = true; cs.length = 0; cs.push(...best.cs); }
-        }
-      }
+    // implicit tanvin (کاملا → kamelan, صراحتا → sarahatan): structural gate, then stem reading + "an"
+    if (L.wazn && !hasMarks && result.labels[letters.length - 1] !== 'an' && segments.length === 1 && tanvinReason(letters)) {
+      // two readings compete on the model's score: the stem read on its own + "an", and a full decode
+      // with the last ا forced to "an" (the model then sees the tanvin context)
+      const st = this.word(letters.slice(0, -1), layers, {}, beam);
+      const fixed: Constraints = [...letters].map((_, i) => {
+        const l = i < letters.length - 1 ? st.steps[i].label : 'an';
+        return [{ source: 'wazn', note: 'implicit tanvin', test: (x: string) => x === l }];
+      });
+      const a = this.model.decode(letters, toFilters(fixed), beam);
+      const c2: Constraints = cs.map((x) => (x ? [...x] : x));
+      addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
+      const shape = tanvinShape(letters);
+      for (const k of shape) addConstraint(c2, k.at, { source: 'wazn', note: 'implicit tanvin shape', test: k.test });
+      const bR = this.model.decode(letters, toFilters(c2), beam);
+      const pick = !shape.length && a.labels.length && a.score >= bR.score ? a : bR.labels.length ? bR : a;
+      if (pick.labels.length) { result = pick; tanvin = true; }
     }
     const tm = tanvin ? undefined : this.data.tanvinMargin;
     if (tm !== undefined && L.wazn && !hasMarks && letters.length >= 4 && letters.endsWith('ا') && letters[letters.length - 2] !== 'ا') {

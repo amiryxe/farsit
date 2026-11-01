@@ -1,6 +1,6 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T08:57:14.211Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T09:08:10.089Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -10,16 +10,16 @@ Exact = rendered Finglish string equals the rendered gold pronunciation. Weighte
 |---|---|---|
 | model only | 62.45 | 67.69 |
 | + morphology | 62.42 | 67.69 |
-| + wazn | 63.20 | 68.56 |
-| + diacritics (all layers) | 63.20 | 68.56 |
+| + wazn | 63.25 | 68.68 |
+| + diacritics (all layers) | 63.25 | 68.68 |
 
 Leave-one-out (all layers, one layer switched off):
 
 | removed | exact % | Δ |
 |---|---|---|
-| morphology | 63.06 | -0.14 |
-| wazn | 62.42 | -0.78 |
-| diacritics | 63.20 | 0.00 |
+| morphology | 63.11 | -0.14 |
+| wazn | 62.42 | -0.82 |
+| diacritics | 63.25 | 0.00 |
 
 Hand-written slug cases: **86/110**. Failing:
 
@@ -54,17 +54,17 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 34.0 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 36.7 µs/word · 27,228 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 51,542 words/s |
-| load: import dist/index.js (median of 7 fresh processes) | 1.4 ms |
-| load: first call incl. model decode (median) | 13.1 ms |
+| cold (first 1000 words, fresh JIT) | 33.9 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 34.2 µs/word · 29,255 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 47,391 words/s |
+| load: import dist/index.js (median of 7 fresh processes) | 1.6 ms |
+| load: first call incl. model decode (median) | 14.4 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 177.9 KB | 96.0 KB | 83.5 KB |
+| dist/index.js (whole library, minified) | 179.8 KB | 96.6 KB | 84.1 KB |
 | model data (src/generated/data.ts) | 162.0 KB | 89.3 KB | 77.4 KB |
 
 ## Head-to-head (same 4367 test words)
@@ -73,16 +73,16 @@ Every output and every gold string go through the same normalization before comp
 `strict`: lowercase, a–z only, aa→a, ee→i, oo→u, ou→u, q→gh, x→kh, w→v, ei→ey. `lenient`: strict + doubled letters collapsed + final vowel+h → vowel.
 Note: competitors that ship word lists (pinglish, persian-to-pinglish default lexicon, @pinooxhq) may contain test words; ours never saw these stems.
 
-pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 83.77% on those. On the other 3209 words pinglish scores **54.60%** vs persian-slug **64.85%**.
+pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 83.77% on those. On the other 3209 words pinglish scores **54.60%** vs persian-slug **64.82%**.
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 63.27 | 64.16 | 68.61 | 35.1 | 96.0 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 40.7 | 7.2 KB |
-| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 40.6 | 7.2 KB |
-| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 14.6 | 352.5 KB |
+| persian-slug (this) | 63.34 | 64.25 | 68.75 | 37.3 | 96.6 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 67.1 | 7.2 KB |
+| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 47.1 | 7.2 KB |
+| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 16.3 | 352.5 KB |
 | @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.0 | 6.0 KB |
-| f2f 0.1.0 simplef2f | 16.12 | 16.42 | 20.34 | 1.2 | 1.1 KB |
+| f2f 0.1.0 simplef2f | 16.12 | 16.42 | 20.34 | 1.3 | 1.1 KB |
 
 ## History
 
@@ -109,4 +109,10 @@ Reproduce: `npm run build && npx tsx bench/report.ts --competitors` (competitors
 - Tanvin fires when the stem without final ا matches a pattern (all patterns, plus tanvin-only فَعل/اَعل requiring an Arabic-only root letter and فول for فورا) **and** the model scores the bare stem ≥ 1.5 higher than the ا-final spelling. Fixes کاملا مستقیما فورا اصلا حتما تقریبا; آقا دنیا صحرا تنها اینجا آنجا فردا خدا ما شما را unchanged (tests added).
 - Why مستفیل never matched before: matching was limited to dev-enabled patterns and مستفیل had no margin; tanvin now uses every pattern.
 - Cost: dev 63.49 → 63.41 % (weighted 68.46 → 68.45); test 63.43 → 63.27 % exact, 68.80 → 68.61 % weighted. Slugs 86/110.
+
+### Round: structural implicit tanvin (src/tanvin.ts), replaces the model-gated rule
+
+- Gate from word structure only: ta-marbuta …تا on an Arabic-looking base; or the stem fits a pattern (derived forms ≥5 letters; 4-letter derived forms with an Arabic-only letter or geminate end; plain فَعل/فاعل/فعیل/فعال/فعول with an Arabic-only letter or hamza-initial root). Negative filters: Persian-only letters, آ-initial, vowel-letter stem end, فعلاء-type …را, defective masdars (word = derived form minus last radical + ا: تقاضا، اکتفا، اقتضا), compounds. Reading = best-scoring of (stem reading + an) and a constrained full decode.
+- Tanvin eval (`npx tsx tools/tanvin-eval.ts tune|heldout`): dataset words ending in bare ا, gold = phon ends in -an, hash-split 50/50, Amir's examples excluded. Tune half 51 tanvin / 2136 not: P 47.6 %, R 58.8 %. **Held-out** 43 / 2161: **P 35.0 %, R 48.8 %**, 17/21 caught words fully exact. Main FP sources: colloquial plurals (درختا، استادا), فُعَلاء broken plurals (علما، رقبا), names.
+- Dev 63.41 → 63.56 % (weighted 68.45 → 68.65); test 63.27 → 63.34 % exact, 68.61 → 68.75 % weighted. Slugs 86/110.
 
