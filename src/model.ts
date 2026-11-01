@@ -272,6 +272,32 @@ export class Model {
     return lp === lp ? lp : acc + FLOOR;
   }
 
+  /**
+   * How "familiar" a decoded path is: the fraction of its graphones (end marker included) found
+   * without backing off from the full history. Near 1 only for spellings the model has
+   * effectively memorised — used to leave such words to the model.
+   */
+  familiarity(letters: string, labels: string[]): number {
+    let h = this.advance(0, 1), hits = 0;
+    const L = this.data.labels;
+    const gs: number[] = [];
+    for (let i = 0; i < letters.length; i++) {
+      const e = this.byLetter.get(letters[i]);
+      if (!e) return 0;
+      let g = -1;
+      for (let c = 0; c < e.g.length; c++) if (L[e.label[c]] === labels[i]) { g = e.g[c]; break; }
+      if (g < 0) return 0;
+      gs.push(g);
+    }
+    gs.push(1);
+    for (const g of gs) {
+      const c = this.child.get(h * RADIX + g);
+      if (c > 0 && this.lp[c] === this.lp[c]) hits++;
+      h = this.advance(h, g);
+    }
+    return hits / gs.length;
+  }
+
   /** Decoder state after emitting `g` from state `h`. */
   private advance(h: number, g: number): number {
     for (let n = h; n >= 0; n = this.link[n]) {

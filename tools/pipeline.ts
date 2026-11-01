@@ -12,6 +12,9 @@ import { constraintsFor } from '../src/core';
 import type { Entry } from './data';
 import { DEFAULT_OPTIONS, learnModel, type LearnOptions } from './learn-model';
 
+const WF = +(process.env.WF ?? 0); // weight of sqrt(corpus count) in the dev objective
+// most gating first; a looser gate must win strictly more dev words. Infinity = gate off.
+const GATES = [-Infinity, -4, -3.6, -3.3, -3.1, -2.9, -2.7, -2.5, Infinity];
 const MARGINS = [0, 1, 2, 3, 4, 6, 9, 12, 16, 20, 30, 1e9];
 export const ok = (out: string, phon: string) => out === render(phon);
 
@@ -38,7 +41,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   // then coordinate ascent over per-pattern margins (off or one of MARGINS) on dev accuracy.
   const probe = new Core({ model, affixes, waznMargins: {} });
   type Cand = { name: string; pat: string; gap: number; score: number; ok: boolean };
-  const rows: { free: boolean; cands: Cand[] }[] = [];
+  const rows: { free: boolean; cands: Cand[]; conf: number; wt: number }[] = [];
   const m = probe.model;
   for (const e of dev) {
     const segs = probe.word(e.word, { wazn: false });
@@ -55,40 +58,52 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
       const r = m.decode(base.letters, toFilters(c2), 8);
       cands.push({ name: marginKey(mt), pat: mt.wazn.name, gap: segs.score - r.score, score: r.score, ok: ok(render(r.labels.join('')), e.phon) });
     }
-    rows.push({ free: ok(segs.output, e.phon), cands });
+    rows.push({ free: ok(segs.output, e.phon), cands, wt: 1 + WF * Math.sqrt(e.count), conf: segs.segments.length === 1 && m.familiarity(base.letters, segs.steps.map((x) => x.label)) === 1 ? segs.score / base.letters.length : -Infinity });
   }
   const margins = new Map<string, number>(); // name → margin; absent = off
+  let gate = -Infinity; // free decodes more confident than this (per letter) are left alone
   const evalAll = () => {
     let hit = 0;
     for (const r of rows) {
+      if (r.conf > gate) { hit += r.wt * +r.free; continue; }
       let best: Cand | undefined;
       for (const c of r.cands) {
         const mg = margins.get(c.name);
         if (mg !== undefined && margins.has(c.pat) && c.gap <= mg && (!best || c.score > best.score)) best = c;
       }
-      hit += +(best ? best.ok : r.free);
+      hit += r.wt * +(best ? best.ok : r.free);
     }
     return hit;
   };
+  // the confidence gate is tuned jointly with the margins; on a tie the stricter gate wins (fewer overrides)
+  let bestG = { hits: -1, gate: -Infinity, margins: new Map<string, number>() };
+  for (const g of GATES) {
+    gate = g; margins.clear();
   let cur = evalAll();
-  for (let pass = 0; pass < 3; pass++) {
-    for (const w of WAZNS) {
-      let bestM: number | undefined = margins.get(w.name), bestV = cur;
-      for (const mg of [undefined, ...MARGINS]) {
-        if (mg === undefined) margins.delete(w.name); else margins.set(w.name, mg);
-        const v = evalAll();
-        if (v > bestV) { bestV = v; bestM = mg; }
+    for (let pass = 0; pass < 3; pass++) {
+      for (const w of WAZNS) {
+        let bestM: number | undefined = margins.get(w.name), bestV = cur;
+        for (const mg of [undefined, ...MARGINS]) {
+          if (mg === undefined) margins.delete(w.name); else margins.set(w.name, mg);
+          const v = evalAll();
+          if (v > bestV + 1e-9) { bestV = v; bestM = mg; }
+        }
+        if (bestM === undefined) margins.delete(w.name); else margins.set(w.name, bestM);
+        cur = bestV;
       }
-      if (bestM === undefined) margins.delete(w.name); else margins.set(w.name, bestM);
-      cur = bestV;
     }
+    if (log) console.log(`  gate ${g}: ${cur}`);
+    if (cur > bestG.hits) bestG = { hits: cur, gate: g, margins: new Map(margins) };
   }
+  gate = bestG.gate; margins.clear(); for (const [k, v] of bestG.margins) margins.set(k, v);
+  const cur = bestG.hits;
   const waznMargins: Record<string, number> = {};
   for (const [k, v] of margins) waznMargins[k] = v === 1e9 ? 99 : v;
-  if (log) console.log(`wazn: ${rows.length} dev words match a pattern · on: ${[...margins].map(([k, v]) => `${k}≤${v === 1e9 ? '∞' : v}`).join(' ')} · dev hits ${cur}`);
+  if (log) console.log(`wazn: ${rows.length} dev words match a pattern · on: ${[...margins].map(([k, v]) => `${k}≤${v === 1e9 ? '∞' : v}`).join(' ')} · gate ${gate} · dev hits ${cur}`);
   // implicit tanvin margin: per dev word ending in bare ا, free vs forced "-an" decode
-  const tp = new Core({ model, affixes, waznMargins, tanvinMargin: 1e9 });
-  const tf = new Core({ model, affixes, waznMargins });
+  const wg = gate === Infinity ? {} : { waznGate: gate === -Infinity ? -1e9 : gate };
+  const tp = new Core({ model, affixes, waznMargins, ...wg, tanvinMargin: 1e9 });
+  const tf = new Core({ model, affixes, waznMargins, ...wg });
   const trows: { gap: number; okFree: boolean; okAn: boolean }[] = [];
   for (const e of dev) {
     if (!e.word.endsWith('ا')) continue;
@@ -102,7 +117,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
     if (v > bestT) { bestT = v; tanvinMargin = mg; }
   }
   if (log) console.log(`tanvin: ${trows.length} dev candidates · margin ${tanvinMargin ?? 'off'} · dev hits ${bestT} (free ${trows.filter((r) => r.okFree).length})`);
-  return { model, affixes, waznMargins, ...(tanvinMargin !== undefined ? { tanvinMargin } : {}) };
+  return { model, affixes, waznMargins, ...wg, ...(tanvinMargin !== undefined ? { tanvinMargin } : {}) };
 }
 
 export function accuracy(core: Core, set: Entry[], layers: Layers = {}, beam?: number) {

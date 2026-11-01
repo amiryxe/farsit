@@ -34,9 +34,9 @@ export const DEFAULT_OPTIONS: LearnOptions = {
   minShift: 0.5,
   lambda: 0.5,
   smoothing: 'wb',
-  prune: 4,
+  prune: 14,
   q: 3,
-  freqWeight: 0.25,
+  freqWeight: 2,
 };
 
 /** Learn both statistical components from aligned entries and serialise them. */

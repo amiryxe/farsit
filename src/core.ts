@@ -40,6 +40,8 @@ export interface CoreData {
   /** Implicit tanvin: a word ending in bare ا may read -an (کاملا → kamelan) when that decode
    *  scores within this margin of the best one. Tuned on dev; undefined = off. */
   tanvinMargin?: number;
+  /** Skip wazn when the free decode of a one-segment word is fully familiar (no back-off) and this confident (log-prob per letter). */
+  waznGate?: number;
 }
 
 const ALL: Required<Layers> = { diacritics: true, morphology: true, wazn: true };
@@ -78,7 +80,8 @@ export class Core {
 
     let result = this.model.decode(letters, toFilters(cs), beam);
     let wazn: WordTrace['wazn'];
-    if (L.wazn) {
+    const gate = this.data.waznGate;
+    if (L.wazn && !(gate !== undefined && segments.length === 1 && result.score / letters.length > gate && this.model.familiarity(letters, result.labels) === 1)) {
       const stem = segments.find((s) => s.kind === 'stem');
       if (stem) {
         // every matching pattern is tried; the best-scoring one within its own margin wins
@@ -116,6 +119,17 @@ export class Core {
       const bR = this.model.decode(letters, toFilters(c2), beam);
       const pick = !shape.length && a.labels.length && a.score >= bR.score ? a : bR.labels.length ? bR : a;
       if (pick.labels.length) { result = pick; tanvin = true; }
+    }
+    // the model read the tanvin by itself: still enforce the ta-marbuta shape (صراحتا sarahatan, not serahatan)
+    if (!tanvin && L.wazn && !hasMarks && segments.length === 1 && letters.length >= 4 && letters.endsWith('ا') && result.labels[letters.length - 1] === 'an') {
+      const shape = tanvinShape(letters);
+      if (shape.some((k) => !k.test(result.labels[k.at]))) {
+        const c2: Constraints = cs.map((x) => (x ? [...x] : x));
+        addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
+        for (const k of shape) addConstraint(c2, k.at, { source: 'wazn', note: 'implicit tanvin shape', test: k.test });
+        const r = this.model.decode(letters, toFilters(c2), beam);
+        if (r.labels.length && r.score > -Infinity) { result = r; tanvin = true; }
+      }
     }
     const tm = tanvin ? undefined : this.data.tanvinMargin;
     if (tm !== undefined && L.wazn && !hasMarks && letters.length >= 4 && letters.endsWith('ا') && letters[letters.length - 2] !== 'ا') {
