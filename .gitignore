@@ -1,0 +1,7 @@
+node_modules
+dist
+data/*.parquet
+data/lexicon.tsv
+demo/dist
+*.log
+.shots

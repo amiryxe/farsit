@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>persian-slug — فینگلیش و اسلاگ فارسی، بدون هوش مصنوعی</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <span class="badge">آفلاین · بدون وابستگی · بدون هوش مصنوعی</span>
+      <h1>persian-slug</h1>
+      <p class="lead">تبدیل متن فارسی به فینگلیش و اسلاگ URL با یک الگوریتم سبک: نرمال‌سازی، ریخت‌شناسی، وزن‌های عربی و یک مدل آماری کوچک.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card playground">
+      <label class="lbl" for="input">متن فارسی</label>
+      <textarea id="input" rows="2" spellcheck="false">استقامت در سفر به اصفهان ۱۴۰۳</textarea>
+      <div class="examples" id="examples"></div>
+      <div class="outputs">
+        <div class="out"><span class="lbl">فینگلیش</span><code id="out-tr" dir="ltr"></code></div>
+        <div class="out"><span class="lbl">اسلاگ</span><code id="out-slug" dir="ltr"></code><button id="copy" class="ghost">کپی</button></div>
+      </div>
+      <details class="opts">
+        <summary>تنظیمات و لایه‌ها</summary>
+        <div class="optgrid">
+          <label>جداکننده <input id="sep" value="-" maxlength="3" dir="ltr" /></label>
+          <label>حداکثر طول <input id="maxlen" type="number" min="0" placeholder="—" dir="ltr" /></label>
+          <label><input id="longu" type="checkbox" /> «او» بلند = oo</label>
+          <label><input id="digits" type="checkbox" checked /> نگه‌داشتن اعداد</label>
+          <span class="sp"></span>
+          <label><input class="layer" data-layer="morphology" type="checkbox" checked /> ریخت‌شناسی</label>
+          <label><input class="layer" data-layer="wazn" type="checkbox" checked /> وزن عربی</label>
+          <label><input class="layer" data-layer="diacritics" type="checkbox" checked /> اعراب</label>
+          <label><input class="layer" data-layer="exceptions" type="checkbox" checked /> استثناها</label>
+        </div>
+      </details>
+      <div class="timing" id="timing"></div>
+    </section>
+
+    <section>
+      <h2>ردیابی تصمیم‌ها <small>explain()</small></h2>
+      <div class="legend">
+        <span class="chip src-model">مدل آماری</span><span class="chip src-wazn">وزن</span>
+        <span class="chip src-morphology">ریخت‌شناسی</span><span class="chip src-diacritic">اعراب</span>
+        <span class="chip src-exception">استثنا</span>
+      </div>
+      <div id="trace" class="trace"></div>
+    </section>
+
+    <section class="how">
+      <h2>چطور کار می‌کند؟</h2>
+      <p class="muted">هر حرف فارسی یک «برچسب» می‌گیرد: صدای خودش و مصوتِ کوتاهی که بعدش می‌آید. مشکل اصلی فارسی همین مصوت‌های نانوشته است؛ «کرد» می‌تواند kard، kord یا kerd باشد. لایه‌ها از قطعی به احتمالی چیده شده‌اند و همه به یک زبان حرف می‌زنند: «برای این حرف فقط این برچسب‌ها مجازند».</p>
+      <div class="steps" id="steps"></div>
+    </section>
+
+    <section class="card stats" id="stats"></section>
+  </main>
+  <footer class="wrap muted">داده‌ی آموزش: HomoRich G2P (CC0) · فونت‌ها: وزیرمتن و استعداد (OFL) · کد: MIT</footer>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

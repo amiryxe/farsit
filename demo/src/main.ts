@@ -1,0 +1,137 @@
+import { explain, slugify, transliterate, type Layers, type WordTrace } from '../../src/index';
+import { render } from '../../src/render';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = $<HTMLTextAreaElement>('input');
+const EXAMPLES = ['استقامت', 'اصفهان', 'کتاب‌های قدیمی', 'تحقیقات دانشگاه تهران', 'مُحَمَّد', 'می‌خواهم به شیراز بروم', 'آموزش برنامه‌نویسی', 'خوشحالم که آمدی', 'قیمت دلار ۱۴۰۳', 'مقایسه‌ی متفاوت'];
+const SRC_FA: Record<string, string> = { model: 'مدل آماری', wazn: 'وزن', morphology: 'ریخت‌شناسی', diacritic: 'اعراب', exception: 'استثنا' };
+const fa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const ex = $('examples');
+for (const e of EXAMPLES) {
+  const b = document.createElement('button');
+  b.textContent = e;
+  b.onclick = () => { input.value = e; update(); };
+  ex.append(b);
+}
+
+function options() {
+  const layers: Layers = {};
+  document.querySelectorAll<HTMLInputElement>('.layer').forEach((c) => { (layers as Record<string, boolean>)[c.dataset.layer!] = c.checked; });
+  const max = +$<HTMLInputElement>('maxlen').value;
+  return {
+    layers,
+    longU: $<HTMLInputElement>('longu').checked ? ('oo' as const) : ('u' as const),
+    separator: $<HTMLInputElement>('sep').value,
+    maxLength: max > 0 ? max : undefined,
+    keepDigits: $<HTMLInputElement>('digits').checked,
+  };
+}
+
+function wordCard(t: WordTrace & { persian: true }): string {
+  const tags: string[] = [];
+  if (t.via === 'exception') tags.push(`<span class="tag exc">از فهرست استثناها</span>`);
+  if (t.wazn) tags.push(`<span class="tag wazn ${t.wazn.accepted ? '' : 'rejected'}" title="فاصله‌ی امتیاز: ${t.wazn.scoreGap.toFixed(2)}">وزن ${t.wazn.name} · ریشه ${[...t.wazn.root].join('-')}${t.wazn.accepted ? '' : ' (رد شد)'}</span>`);
+  for (const s of t.segments) if (s.kind !== 'stem') tags.push(`<span class="tag seg">${s.kind === 'prefix' ? 'پیشوند' : 'پسوند'} ${s.text}</span>`);
+  const letters = t.steps.length
+    ? t.steps.map((s) => {
+        if (s.letter === '\u200c') return `<div class="L zwnj" title="نیم‌فاصله"><span class="ch">·</span></div>`;
+        const src = s.constraints[0]?.source ?? 'model';
+        const why = s.constraints.length ? s.constraints.map((c) => `${SRC_FA[c.source]}: ${c.note}`).join('\n') : 'انتخاب مدل آماری';
+        return `<div class="L s-${src}" title="${esc(why)}\nبرچسب داخلی: ${esc(s.label || '∅')}"><span class="ch">${s.letter}</span><span class="lb">${esc(render(s.label) || '∅')}</span></div>`;
+      }).join('')
+    : `<div class="L s-exception"><span class="ch">${t.letters}</span><span class="lb">${esc(t.output)}</span></div>`;
+  return `<div class="word"><div class="word-head"><span class="fa">${esc(t.input)}</span><span class="lat">${esc(t.output)}</span>
+    <span class="meta" dir="ltr">/${esc(t.phonemes)}/ · score ${t.score.toFixed(1)}</span>${tags.join('')}</div><div class="letters">${letters}</div></div>`;
+}
+
+function update() {
+  const o = options();
+  const t0 = performance.now();
+  const tr = transliterate(input.value, o);
+  const slug = slugify(input.value, o);
+  const ms = performance.now() - t0;
+  $('out-tr').textContent = tr || '—';
+  $('out-slug').textContent = slug || '—';
+  const e = explain(input.value, o);
+  $('trace').innerHTML = e.tokens.filter((t): t is WordTrace & { persian: true } => t.persian).map(wordCard).join('') || '<p class="muted">یک واژه‌ی فارسی بنویسید.</p>';
+  $('timing').textContent = `transliterate + slugify: ${ms.toFixed(2)} ms`;
+}
+input.addEventListener('input', update);
+document.querySelectorAll('.opts input').forEach((el) => el.addEventListener('input', update));
+$('copy').onclick = () => navigator.clipboard?.writeText($('out-slug').textContent ?? '');
+
+// ---------------- illustrated explanation ----------------
+const box = (x: number, y: number, w: number, h: number, fill: string, text: string, opts = '') =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}"/><text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" ${opts}>${text}</text>`;
+const arrow = (x1: number, y1: number, x2: number, y2: number, c = '#94a3b8') =>
+  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2" marker-end="url(#ah)"/>`;
+const svg = (body: string, h = 170) => `<svg viewBox="0 0 300 ${h}" font-family="Vazirmatn" font-size="17" direction="rtl">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>${body}</svg>`;
+const mono = 'font-family="ui-monospace,Menlo,monospace" font-size="15" direction="ltr"';
+
+const STEPS: { title: string; text: string; art: string }[] = [
+  {
+    title: 'یکسان‌سازی نوشتار',
+    text: 'متن ورودی اغلب ترکیبی از حروف عربی و فارسی است: <code>ي</code> و <code>ك</code> به <code>ی</code> و <code>ک</code> تبدیل می‌شوند، اعداد فارسی و عربی لاتین می‌شوند، کشیده و نیم‌فاصله‌های اضافی حذف می‌شوند و اعراب برای لایه‌های بعد نگه داشته می‌شود.',
+    art: svg(`${box(196, 20, 90, 40, '#fee2e2', 'كتاب')}${arrow(190, 40, 112, 40)}${box(14, 20, 90, 40, '#dcfce7', 'کتاب')}
+      ${box(196, 76, 90, 40, '#fee2e2', '۱۴۰۳')}${arrow(190, 96, 112, 96)}${box(14, 76, 90, 40, '#dcfce7', '1403', mono)}
+      ${box(196, 132, 90, 30, '#fef9c3', 'مُحَمَّد', 'font-size="15"')}${arrow(190, 147, 112, 147)}${box(14, 132, 90, 30, '#e0e7ff', 'م ح م د + اعراب', 'font-size="11"')}`),
+  },
+  {
+    title: 'ریخت‌شناسی (پیشوند و پسوند)',
+    text: 'تکه‌هایی که با نیم‌فاصله جدا شده‌اند تلفظ ثابت دارند: <code>می‌</code>، <code>‌ها</code>، <code>‌ترین</code>، <code>‌نویسی</code>. جدول این وندها به‌صورت خودکار از داده‌ی آموزشی استخراج شده (۷۶ وند با بیش از ۸۵٪ تلفظ یکسان) و مدل فقط باید ریشه را حدس بزند.',
+    art: svg(`${box(170, 30, 120, 50, '#dbeafe', 'کتاب')}${box(40, 30, 120, 50, '#ede9fe', 'ها')}
+      <text x="165" y="20" text-anchor="middle" font-size="12" fill="#64748b">نیم‌فاصله</text>
+      <text x="230" y="110" text-anchor="middle" font-size="13" fill="#2563eb">ریشه ← مدل</text>
+      <text x="100" y="110" text-anchor="middle" font-size="13" fill="#7c3aed">پسوند ← ثابت</text>
+      <text x="150" y="150" text-anchor="middle" ${mono} fill="#0f766e">ketab + ha</text>`),
+  },
+  {
+    title: 'وزن‌های عربی',
+    text: 'بیشتر واژه‌های عربی فارسی یک ریشه‌ی سه‌حرفی‌اند که در یک «وزن» ریخته شده: <code>استقامت</code> = ریشه‌ی <code>ق-و-م</code> در وزن <code>استفاله</code> ← <code>esteghamat</code>. ۲۳ وزن تعریف شده و هر وزن فقط وقتی پذیرفته می‌شود که امتیاز مدل با آن کمتر از یک حاشیه افت کند. حاشیه‌ی هر وزن روی داده‌ی اعتبارسنجی تنظیم شده و وزن‌هایی که کمکی نکردند خاموش‌اند.',
+    art: svg(`${[['ا', 'e'], ['س', 's'], ['ت', 'te'], ['ف', 'gh'], ['ا', 'a'], ['ل', 'ma'], ['ت', 't']].map(([c, l], i) => {
+        const x = 258 - i * 40, root = c === 'ف' || c === 'ل';
+        return `${box(x, 24, 36, 44, root ? '#fde68a' : '#f1f5f9', c)}<text x="${x + 18}" y="92" text-anchor="middle" ${mono} fill="${root ? '#b45309' : '#475569'}">${l}</text>`;
+      }).join('')}
+      <text x="150" y="130" text-anchor="middle" font-size="14" fill="#b45309">ف و ل جای حروف ریشه‌اند</text>
+      <text x="150" y="158" text-anchor="middle" ${mono} fill="#0f766e">esteghamat</text>`),
+  },
+  {
+    title: 'مدل آماری فشرده',
+    text: 'برای باقی حروف، دو مدل کوچک که از ۴۷ هزار واژه‌ی برچسب‌خورده آموخته شده‌اند رأی می‌دهند: یک مدل n-گرم روی جفت‌های «حرف|صدا» که توالی را از چپ‌به‌راست می‌شناسد، و یک مدل پنجره‌ای که حروف <b>بعدی</b> را هم می‌بیند. جستجوی ویتربی با پرتوی ۶ بهترین مسیر را پیدا می‌کند و قاعده‌ی هجا (هیچ هجای فارسی با دو صامت شروع نمی‌شود) مسیرهای ناممکن را حذف می‌کند.',
+    art: svg(`${['ک', 'ر', 'د'].map((c, i) => `<text x="${250 - i * 95}" y="24" text-anchor="middle" font-weight="700">${c}</text>`).join('')}
+      ${[['ka', 'ko', 'ke'], ['r', 'ra'], ['d']].map((col, i) => col.map((l, j) => {
+        const x = 226 - i * 95, y = 38 + j * 42, best = (i === 0 && j === 0) || (i === 1 && j === 0) || i === 2;
+        return box(x, y, 48, 32, best ? '#bfdbfe' : '#f1f5f9', l, mono);
+      }).join('')).join('')}
+      ${arrow(224, 54, 178, 54, '#2563eb')}${arrow(129, 54, 83, 54, '#2563eb')}${arrow(224, 96, 178, 58)}${arrow(224, 138, 178, 62)}
+      <text x="150" y="162" text-anchor="middle" font-size="12" fill="#64748b">بهترین مسیر: kard</text>`),
+  },
+  {
+    title: 'استثناها',
+    text: 'چند صد واژه‌ی پرکاربرد که الگوریتم اشتباه می‌خواند (مثل <code>و</code> ← <code>va</code> یا <code>خواهر</code> ← <code>khahar</code> با واو معدوله) در یک فهرست کوچک نگه داشته می‌شوند. فهرست کوتاه نگه داشته شده تا کتابخانه «حافظه» نباشد، الگوریتم باشد.',
+    art: svg(`${box(20, 20, 260, 34, '#ecfdf5', 'خواهر  →  khahar', 'font-size="15"')}${box(20, 64, 260, 34, '#ecfdf5', 'و  →  va', 'font-size="15"')}${box(20, 108, 260, 34, '#ecfdf5', 'که  →  ke', 'font-size="15"')}`),
+  },
+  {
+    title: 'نگارش فینگلیش',
+    text: 'در پایان صداها با قرارداد رایج وب ایرانی نوشته می‌شوند و هرگز از <code>x</code> استفاده نمی‌شود: <code>خ=kh</code>، <code>ش=sh</code>، <code>چ=ch</code>، <code>ژ=zh</code>، <code>ق/غ=gh</code>؛ عین و همزه حذف می‌شوند و مصوت‌های کوتاه <code>a e o</code> هستند.',
+    art: svg(`${[['خ', 'kh'], ['ش', 'sh'], ['چ', 'ch'], ['ژ', 'zh'], ['ق', 'gh'], ['غ', 'gh'], ['ع', '∅'], ['آ', 'a']].map(([c, l], i) => {
+        const x = 226 - (i % 4) * 70, y = 22 + Math.floor(i / 4) * 72;
+        return `${box(x, y, 56, 34, '#f1f5f9', c)}<text x="${x + 28}" y="${y + 56}" text-anchor="middle" ${mono} fill="#0f766e">${l}</text>`;
+      }).join('')}`),
+  },
+];
+$('steps').innerHTML = STEPS.map((s, i) => `<div class="step">${s.art}<div><h3><span class="n">${fa(i + 1)}</span>${s.title}</h3><p>${s.text}</p></div></div>`).join('');
+
+const STATS: [string, string][] = [
+  ['61.9%', 'دقت دقیق روی واژه‌های کاملاً نادیده (۴٬۳۶۷ واژه)'],
+  ['66.7%', 'همان دقت، وزن‌دار با بسامد'],
+  ['~14k', 'واژه‌ی یکتا در ثانیه (Node)'],
+  ['124 KB', 'حجم gzip، شامل مدل'],
+  ['0', 'وابستگی زمان اجرا'],
+];
+$('stats').innerHTML = STATS.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+
+update();

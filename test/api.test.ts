@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { explain, normalize, slugify, transliterate } from '../src/index';
+import { render } from '../src/render';
+import { SLUG_CASES } from './cases';
+
+describe('headline words', () => {
+  it('استقامت → esteghamat', () => expect(transliterate('استقامت')).toBe('esteghamat'));
+  it('اصفهان → esfahan', () => expect(transliterate('اصفهان')).toBe('esfahan'));
+});
+
+describe('Finglish conventions', () => {
+  it('never uses x', () => {
+    for (const [fa] of SLUG_CASES) expect(slugify(fa)).not.toMatch(/x/);
+  });
+  it('digraphs', () => {
+    expect(render('xAne')).toBe('khane');
+    expect(render('qazA')).toBe('ghaza');
+    expect(render('Sahr')).toBe('shahr');
+    expect(render('CAy')).toBe('chay');
+    expect(render('ZApon')).toBe('zhapon');
+  });
+  it('geminated digraph is written once', () => expect(render('taSSakkor')).toBe('tashakkor'));
+  it('drops the glottal stop', () => expect(render('?eSq')).toBe('eshgh'));
+  it('longU option', () => expect(transliterate('نور', { longU: 'oo' })).toMatch(/oo/));
+});
+
+describe('normalisation', () => {
+  it('unifies Arabic letters', () => expect(normalize('كتاب علي')).toBe('کتاب علی'));
+  it('converts digits', () => expect(normalize('۱۴۰۳ و ٢٠٢٤')).toBe('1403 و 2024'));
+  it('cleans ZWNJ at word edges', () => expect(normalize('\u200cکتاب\u200c')).toBe('کتاب'));
+  it('Arabic and Persian spellings give one result', () => expect(transliterate('كتاب')).toBe(transliterate('کتاب')));
+});
+
+describe('diacritics', () => {
+  it('tashdid doubles', () => expect(transliterate('مُحَمَّد')).toBe('mohammad'));
+  it('harakat override the model', () => {
+    expect(transliterate('مُلک')).toMatch(/^mo/);
+    expect(transliterate('مِلک')).toMatch(/^me/);
+    expect(transliterate('مَلک')).toMatch(/^ma/);
+  });
+  it('tanvin', () => expect(transliterate('حتماً')).toMatch(/an$/));
+});
+
+describe('slugify', () => {
+  it('phrase', () => expect(slugify('سفر به اصفهان ۱۴۰۳')).toBe('safar-be-esfahan-1403'));
+  it('separator', () => expect(slugify('سفر به اصفهان', { separator: '_' })).toBe('safar_be_esfahan'));
+  it('maxLength cuts at a word boundary', () => expect(slugify('سفر به اصفهان ۱۴۰۳', { maxLength: 12 })).toBe('safar-be'));
+  it('maxLength without separator hard-cuts', () => expect(slugify('اصفهان', { maxLength: 3 })).toBe('esf'));
+  it('keepDigits false', () => expect(slugify('اصفهان ۱۴۰۳', { keepDigits: false })).toBe('esfahan'));
+  it('lowercase false keeps Latin case', () => expect(slugify('سلام React', { lowercase: false })).toBe('salam-React'));
+  it('mixed text and punctuation', () => expect(slugify('«تهران»، ایران!')).toBe('tehran-iran'));
+  it('empty', () => expect(slugify('')).toBe(''));
+});
+
+describe('explain', () => {
+  it('traces the wazn layer', () => {
+    const t = explain('تحقیق').tokens[0];
+    expect(t.persian && t.wazn?.name).toBe('تفعیل');
+  });
+  it('traces morphology', () => {
+    const t = explain('کتاب‌ها').tokens[0];
+    expect(t.persian && t.segments.map((s) => s.kind)).toEqual(['stem', 'suffix']);
+  });
+  it('output equals transliterate', () => {
+    const s = 'دانشجویان دانشگاه تهران';
+    expect(explain(s).output).toBe(transliterate(s));
+  });
+});
+
+describe('handmade slug cases', () => {
+  let pass = 0;
+  for (const [fa, want] of SLUG_CASES) if (slugify(fa) === want) pass++;
+  it(`≥ 85% of ${SLUG_CASES.length} handmade cases`, () => expect(pass / SLUG_CASES.length).toBeGreaterThanOrEqual(0.85));
+});
