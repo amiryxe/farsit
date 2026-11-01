@@ -91,7 +91,7 @@ export class Core {
     }
     let tanvin = false;
     // implicit tanvin (کاملا → kamelan, صراحتا → sarahatan): structural gate, then stem reading + "an"
-    if (L.wazn && !hasMarks && result.labels[letters.length - 1] !== 'an' && segments.length === 1 && tanvinReason(letters)) {
+    if (L.wazn && !hasMarks && result.labels[letters.length - 1] !== 'an' && segments.length === 1 && tanvinReason(letters) && !(/* فُعَلاء broken plural read (علما olama, رقبا roghaba) */ letters.length === 4 && /o$/.test(result.labels[0]) && /a$/.test(result.labels[1]))) {
       // two readings compete on the model's score: the stem read on its own + "an", and a full decode
       // with the last ا forced to "an" (the model then sees the tanvin context)
       const st = this.word(letters.slice(0, -1), layers, {}, beam);

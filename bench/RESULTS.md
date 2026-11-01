@@ -1,6 +1,6 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T09:08:10.089Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T09:14:11.940Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -54,17 +54,17 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 33.9 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 34.2 µs/word · 29,255 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 47,391 words/s |
+| cold (first 1000 words, fresh JIT) | 31.0 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 33.9 µs/word · 29,468 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 49,470 words/s |
 | load: import dist/index.js (median of 7 fresh processes) | 1.6 ms |
-| load: first call incl. model decode (median) | 14.4 ms |
+| load: first call incl. model decode (median) | 13.5 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 179.8 KB | 96.6 KB | 84.1 KB |
+| dist/index.js (whole library, minified) | 179.9 KB | 96.6 KB | 84.1 KB |
 | model data (src/generated/data.ts) | 162.0 KB | 89.3 KB | 77.4 KB |
 
 ## Head-to-head (same 4367 test words)
@@ -77,13 +77,12 @@ pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) tes
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 63.34 | 64.25 | 68.75 | 37.3 | 96.6 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 67.1 | 7.2 KB |
-| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 47.1 | 7.2 KB |
-| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 16.3 | 352.5 KB |
-| @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.0 | 6.0 KB |
+| persian-slug (this) | 63.34 | 64.25 | 68.75 | 35.9 | 96.6 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 41.7 | 7.2 KB |
+| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 41.8 | 7.2 KB |
+| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 15.0 | 352.5 KB |
+| @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.1 | 6.0 KB |
 | f2f 0.1.0 simplef2f | 16.12 | 16.42 | 20.34 | 1.3 | 1.1 KB |
-
 ## History
 
 | metric | e5a0561 (447 exceptions) | 9c51fc6 (447 exceptions) | now (30 function words only) |
@@ -116,3 +115,6 @@ Reproduce: `npm run build && npx tsx bench/report.ts --competitors` (competitors
 - Tanvin eval (`npx tsx tools/tanvin-eval.ts tune|heldout`): dataset words ending in bare ا, gold = phon ends in -an, hash-split 50/50, Amir's examples excluded. Tune half 51 tanvin / 2136 not: P 47.6 %, R 58.8 %. **Held-out** 43 / 2161: **P 35.0 %, R 48.8 %**, 17/21 caught words fully exact. Main FP sources: colloquial plurals (درختا، استادا), فُعَلاء broken plurals (علما، رقبا), names.
 - Dev 63.41 → 63.56 % (weighted 68.45 → 68.65); test 63.27 → 63.34 % exact, 68.61 → 68.75 % weighted. Slugs 86/110.
 
+
+### Round: tanvin blocks & relaxation trial (pt94u)
+Tried on the tuning half only: relaxing فاعل/فعیل/فعول, فَول and bare فَعل without an Arabic-only letter (precision 46% → 33–38% for +1 recall word each; dev −0.12 / −0.02) and a free CaCaC vowel for فَعل (dev weighted −0.09) — all rejected. Kept: فَعلة ta-marbuta stem shape (عمدتا → omdatan; dev 63.56/68.65 → 63.59/68.72), …جا place-compound block (هرجا، درجا), and a فُعَلاء broken-plural block (decoder reads CoCaCA). Test unchanged 63.34 / 68.75; size 96.6 KB gz; tanvin eval now measures the full pipeline output.

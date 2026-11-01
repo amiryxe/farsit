@@ -16,7 +16,7 @@ let tp = 0, fp = 0, fn = 0, tn = 0, exactPos = 0;
 const fps: string[] = [], fns: string[] = [];
 for (const e of set) {
   const gold = e.phon.endsWith('an') && (!e.word.endsWith('نا') || e.phon.endsWith('nan'));
-  const pred = !!tanvinReason(e.word);
+  const pred = !!core.word(e.word).tanvin;
   if (gold && pred) { tp++; if (core.word(e.word).output === render(e.phon)) exactPos++; }
   else if (pred) { fp++; fps.push(`${e.word}:${render(e.phon)}`); }
   else if (gold) { fn++; fns.push(`${e.word}:${render(e.phon)}`); } else tn++;

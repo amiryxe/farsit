@@ -47,6 +47,9 @@ export function tanvinReason(w: string): string | undefined {
   if (w.length < 4 || !w.endsWith('ا') || /[\u200c ]/.test(w)) return;
   const s = w.slice(0, -1);
   if (PERSIAN_ONLY.test(s) || s[0] === 'آ' || /[اویهة]$/.test(s)) return;
+  // …جا is the Persian 'place' compound (هرجا، جابجا، درجا، اینجا)
+  // (تفعیل تدریجا keeps its ی before ج)
+  if (s.endsWith('ج') && s[s.length - 2] !== 'ی') return;
   // defective masdars/participles of weak roots: the word itself is a derived form minus its last root
   // letter + ا (اقتضا، تقاضا، ادعا، معما، القا) — that ا is the root's long A, not tanvin
   // (a hamza-initial bare فَعل noun wins over the 4-letter افعا shape: اصلا، اقلا، ارثا)
@@ -70,7 +73,7 @@ export function tanvinReason(w: string): string | undefined {
       continue;
     }
     if (p.form === 'فول') { if (arabic) return 'pattern فَول'; continue; }
-    if (arabic || s[0] === 'ا' || process.env.TV_LOOSE) return `pattern ${p.name}`;
+    if (arabic || s[0] === 'ا') return `pattern ${p.name}`;
   }
   return;
 }
@@ -79,7 +82,12 @@ export function tanvinReason(w: string): string | undefined {
 export function tanvinShape(w: string): { at: number; test: (l: string) => boolean }[] {
   const n = w.length, why = tanvinReason(w) ?? '';
   const noVowel = (l: string) => !/[aeoiuA]/.test(l);
-  if (why.startsWith('ta marbuta')) return [{ at: n - 3, test: (l) => /^[^aeoiuA]a$/.test(l) }, { at: n - 2, test: (l) => l === 't' }];
+  if (why.startsWith('ta marbuta')) {
+    const out = [{ at: n - 3, test: (l: string) => /^[^aeoiuA]a$/.test(l) }, { at: n - 2, test: (l: string) => l === 't' }];
+    // فَعلة / فُعلة base (نسبت، عمدت): the middle radical is unvowelled
+    if (n === 5 && !VOWEL_LETTER.test(w.slice(1, 3))) out.push({ at: 1, test: noVowel });
+    return out;
+  }
   if (why === 'pattern فَعل') return [{ at: 1, test: noVowel }, { at: 2, test: noVowel }];
   return [];
 }
