@@ -20,6 +20,8 @@ export interface LearnOptions {
    * count × |ln p(g|h) − ln(bow(h)·p(g|h'))| is below this — i.e. when backing off loses little.
    */
   prune?: number;
+  /** Token weighting: each word counts 1 + freqWeight·ln(1+corpus count) times (0 = types only). */
+  freqWeight?: number;
   /** Quantisation step (chars per nat). */
   q?: number;
 }
@@ -28,12 +30,13 @@ export const DEFAULT_OPTIONS: LearnOptions = {
   order: 4,
   minCount: 1,
   levels: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3]],
-  minContext: 6,
-  minShift: 0.45,
+  minContext: 5,
+  minShift: 0.5,
   lambda: 0.5,
   smoothing: 'wb',
-  prune: 6,
+  prune: 4,
   q: 3,
+  freqWeight: 0.25,
 };
 
 /** Learn both statistical components from aligned entries and serialise them. */
@@ -63,11 +66,12 @@ export function learnModel(entries: Entry[], opt: LearnOptions = DEFAULT_OPTIONS
   const N = opt.order;
   const counts: Map<string, number>[] = Array.from({ length: N }, () => new Map());
   for (const e of entries) {
+    const wt = 1 + (opt.freqWeight ?? 0) * Math.log(1 + e.count);
     const seq = B + [...e.word].map((ch, i) => graphone(ch, e.labels[i])).join('') + B;
     for (let i = 1; i < seq.length; i++) {
       for (let k = 1; k <= N && i - k + 1 >= 0; k++) {
         const gram = seq.slice(i - k + 1, i + 1);
-        counts[k - 1].set(gram, (counts[k - 1].get(gram) ?? 0) + 1);
+        counts[k - 1].set(gram, (counts[k - 1].get(gram) ?? 0) + wt);
       }
     }
   }

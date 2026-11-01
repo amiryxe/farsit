@@ -1,6 +1,6 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T10:16:47.732Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T10:24:38.637Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -8,42 +8,35 @@ Exact = rendered Finglish string equals the rendered gold pronunciation. Weighte
 
 | layers | exact % | weighted % |
 |---|---|---|
-| model only | 64.44 | 68.92 |
-| + morphology | 64.44 | 68.92 |
-| + wazn | 65.42 | 70.04 |
-| + diacritics (all layers) | 65.42 | 70.04 |
+| model only | 67.32 | 72.36 |
+| + morphology | 67.35 | 72.37 |
+| + wazn | 67.53 | 72.51 |
+| + diacritics (all layers) | 67.53 | 72.51 |
 
 Leave-one-out (all layers, one layer switched off):
 
 | removed | exact % | Δ |
 |---|---|---|
-| morphology | 65.06 | -0.37 |
-| wazn | 64.44 | -0.98 |
-| diacritics | 65.42 | 0.00 |
+| morphology | 67.39 | -0.14 |
+| wazn | 67.35 | -0.18 |
+| diacritics | 67.53 | 0.00 |
 
-Hand-written slug cases: **89/110**. Failing:
+Hand-written slug cases: **96/110**. Failing:
 
 - رشت → `resht` (want `rasht`)
-- اهواز → `ahavaz` (want `ahvaz`)
 - قم → `gham` (want `ghom`)
-- کرج → `karj` (want `karaj`)
 - همدان → `hamdan` (want `hamedan`)
 - اراک → `erak` (want `arak`)
-- خوزستان → `khuzstan` (want `khuzestan`)
-- کردستان → `kardastan` (want `kordestan`)
-- مازندران → `mazanderan` (want `mazandaran`)
-- بوشهر → `bushahr` (want `bushehr`)
+- کردستان → `kardestan` (want `kordestan`)
 - سمنان → `samanan` (want `semnan`)
-- اطلاعات → `ettelaat` (want `etelaat`)
 - سینما → `sinama` (want `sinema`)
 - انگلیسی → `engelisi` (want `englisi`)
-- کامپیوتر → `kampiyutar` (want `kampiyuter`)
 - پاییز → `payiz` (want `paiz`)
+- مادر → `mader` (want `madar`)
 - حسین → `hoseyn` (want `hosein`)
 - مریم → `marim` (want `maryam`)
 - آموزش برنامه‌نویسی پایتون → `amuzesh-barnamenevisi-payatun` (want `amuzesh-barnamenevisi-paiton`)
-- خرید آنلاین → `kharid-anlayn` (want `kharid-anlain`)
-- قرآن → `gharan` (want `ghoran`)
+- خرید آنلاین → `kharid-anlin` (want `kharid-anlain`)
 
 Only fixed list: 30 closed-class function words (src/function-words.ts, always on); no content words, names or places.
 
@@ -51,18 +44,18 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 32.2 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 32.8 µs/word · 30,485 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 49,313 words/s |
-| load: import dist/index.js (median of 7 fresh processes) | 1.9 ms |
-| load: first call incl. model decode (median) | 15.4 ms |
+| cold (first 1000 words, fresh JIT) | 33.4 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 37.9 µs/word · 26,414 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 46,601 words/s |
+| load: import dist/index.js (median of 7 fresh processes) | 2.2 ms |
+| load: first call incl. model decode (median) | 19.6 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 179.6 KB | 96.3 KB | 84.0 KB |
-| model data (src/generated/data.ts) | 161.4 KB | 89.0 KB | 77.1 KB |
+| dist/index.js (whole library, minified) | 270.9 KB | 148.6 KB | 130.7 KB |
+| model data (src/generated/data.ts) | 252.7 KB | 140.7 KB | 123.9 KB |
 
 ## Head-to-head (same 4367 test words)
 
@@ -70,15 +63,15 @@ Every output and every gold string go through the same normalization before comp
 `strict`: lowercase, a–z only, aa→a, ee→i, oo→u, ou→u, q→gh, x→kh, w→v, ei→ey. `lenient`: strict + doubled letters collapsed + final vowel+h → vowel.
 Note: competitors that ship word lists (pinglish, persian-to-pinglish default lexicon, @pinooxhq) may contain test words; ours never saw these stems.
 
-pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 88.51% on those. On the other 3209 words pinglish scores **64.19%** vs persian-slug **66.59%**.
+pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 88.51% on those. On the other 3209 words pinglish scores **64.19%** vs persian-slug **68.68%**.
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 65.54 | 66.48 | 70.12 | 32.1 | 96.3 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 40.4 | 7.2 KB |
-| persian-to-pinglish 0.6.0 (no lexicon) | 28.28 | 28.72 | 33.05 | 40.0 | 7.2 KB |
-| pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 14.5 | 352.5 KB |
-| @pinooxhq/slug 0.2.0 toFinglish | 19.76 | 20.06 | 24.98 | 6.0 | 6.0 KB |
+| persian-slug (this) | 67.71 | 68.74 | 72.73 | 45.2 | 148.6 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 42.4 | 7.2 KB |
+| persian-to-pinglish 0.6.0 (no lexicon) | 28.28 | 28.72 | 33.05 | 41.6 | 7.2 KB |
+| pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 21.4 | 352.5 KB |
+| @pinooxhq/slug 0.2.0 toFinglish | 19.76 | 20.06 | 24.98 | 6.6 | 6.0 KB |
 | f2f 0.1.0 simplef2f | 18.59 | 18.80 | 22.81 | 1.3 | 1.1 KB |
 ## History
 
@@ -126,3 +119,4 @@ Ta-marbuta tanvin on a 6-letter CCAC+ت+ا word constrains the first radical to 
 Audit of data/lexicon.tsv (65,047 words): 5,141 multi-reading words below 0.6 majority share (already dropped); 1,877 consonant-final citation forms carrying an ezafe -e (بدون bedune, نرخ nerxe); 5,854 ی-final forms ending -ye (کتاب‌های ketAbhAye, نیروی niruye); ش+ه written as one S, dropping the h (مشهد maSad, مشهور maSur, روش‌های raveSAye; 285 fixable); 14 phrase-level garbage pairs. Duplicates: none (aggregated per word). ع without ? (123) is consistent with the drop-ع convention and was left alone. No other permissive source: KaamelDict is GPL, Neurai/Persian_G2P has no licence, and HomoRich is already used in full.
 Rules in tools/clean.ts (training only): ezafe strip 1,578, -ye → -y 4,690, ش+ه h restore 285, garbage 1. Dev (cleaned refs) ablation: all 65.72; without ezafe 65.57, without -ye 59.71, without shh 65.44. Test: cleaned refs 65.06 / 69.54 (exact / weighted; old model on the same refs 59.1 / 64.1); raw refs 57.1 / 62.8 (old 63.3 / 68.7 — the drop is the reference convention change). Slugs 86 → 88/110. Size 96.3 KB gz, 32.2 µs/word.
 - **wazn vs confident free reading**: margin grid extended (12–30) so formerly ∞-margin patterns (فعول, مفعَّل, تفعّل) get finite dev-tuned margins; مفعله third vowel may be a|e. Fixes بدون bedun, مدرسه madrese, مردم mardom, تجربه tajrobe. Dev 65.72→65.85; test (cleaned) 65.4 exact / 70.0 weighted; slug 89/110; size unchanged.
+- **150 KB budget**: frequency-weighted graphone counts (1+0.25·ln(1+count)), prune 6→4, minContext 6→5, minShift 0.45→0.5; wazn margins re-tuned. Dev 65.85→68.35. Dev accuracy vs bundle size: ~98 KB 65.8 · ~119 KB 67.2 · ~139 KB 67.6 · 148.6 KB 68.35. Test (cleaned) 67.7 exact / 72.7 weighted; raw 59.2 / 65.3; slug 96/110. Warm speed 32.8→37.9 µs/word, first call 14→18 ms. Known regressions: مردم moraddam, عمدتا amdatan.
