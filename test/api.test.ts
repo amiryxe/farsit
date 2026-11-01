@@ -10,7 +10,7 @@ describe('headline words', () => {
 
 describe('implicit tanvin (structural, no word list)', () => {
   const yes: [string, string][] = [
-    ['صراحتا', 'serahatan'], ['نسبتا', 'nesbatan'], ['عمدتا', 'omdatan'], ['نهایتا', 'nahayatan'], ['حقیقتا', 'haghighatan'], ['طبیعتا', 'tabiatan'], // ta marbuta
+    ['صراحتا', 'sarahatan'], ['نسبتا', 'nesbatan'], ['عمدتا', 'omdatan'], ['نهایتا', 'nahayatan'], ['حقیقتا', 'haghighatan'], ['طبیعتا', 'tabiatan'], // ta marbuta
     ['ضمنا', 'zemnan'], ['شخصا', 'shakhsan'], ['قطعا', 'ghatan'], ['بعدا', 'badan'], ['قبلا', 'ghablan'], ['فعلا', 'felan'], ['حتما', 'hatman'], ['اصلا', 'aslan'], // فَعل
     ['واقعا', 'vaghean'], ['ظاهرا', 'zaheran'], ['دائما', 'daeman'], ['اخیرا', 'akhiran'], ['اساسا', 'asasan'], ['عموما', 'omuman'], ['دقیقا', 'daghighan'], // فاعل/فعیل/فعال/فعول
     ['اتفاقا', 'ettefaghan'], ['احتمالا', 'ehtemalan'], ['مخصوصا', 'makhsusan'], ['معمولا', 'mamulan'], ['مجددا', 'mojaddadan'], ['تدریجا', 'tadrijan'], ['تقریبا', 'taghriban'], ['مستقیما', 'mostaghiman'], // derived

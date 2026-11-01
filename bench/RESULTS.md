@@ -1,6 +1,6 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T09:20:15.314Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T09:21:47.735Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -54,17 +54,17 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 32.2 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 34.2 µs/word · 29,281 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 50,631 words/s |
+| cold (first 1000 words, fresh JIT) | 28.9 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 33.2 µs/word · 30,159 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 50,606 words/s |
 | load: import dist/index.js (median of 7 fresh processes) | 1.6 ms |
-| load: first call incl. model decode (median) | 13.4 ms |
+| load: first call incl. model decode (median) | 13.3 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 180.1 KB | 96.6 KB | 84.3 KB |
+| dist/index.js (whole library, minified) | 180.2 KB | 96.7 KB | 84.2 KB |
 | model data (src/generated/data.ts) | 162.0 KB | 89.3 KB | 77.4 KB |
 
 ## Head-to-head (same 4367 test words)
@@ -77,10 +77,10 @@ pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) tes
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 63.36 | 64.28 | 68.78 | 35.1 | 96.6 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 40.8 | 7.2 KB |
-| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 40.6 | 7.2 KB |
-| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 14.5 | 352.5 KB |
+| persian-slug (this) | 63.36 | 64.28 | 68.78 | 35.1 | 96.7 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 26.59 | 27.09 | 31.82 | 40.7 | 7.2 KB |
+| persian-to-pinglish 0.6.0 (no lexicon) | 26.45 | 26.95 | 31.39 | 40.5 | 7.2 KB |
+| pinglish 1.0.2 | 62.33 | 63.82 | 71.04 | 19.6 | 352.5 KB |
 | @pinooxhq/slug 0.2.0 toFinglish | 17.27 | 17.63 | 22.40 | 6.0 | 6.0 KB |
 | f2f 0.1.0 simplef2f | 16.12 | 16.42 | 20.34 | 1.3 | 1.1 KB |
 ## History
@@ -121,3 +121,6 @@ Tried on the tuning half only: relaxing فاعل/فعیل/فعول, فَول and
 
 ### Round: colloquial plurals (pt95u)
 درختا fired the ta-marbuta branch (درخ fit bare فَعل). Fix: ta-marbuta tanvin now also needs the stem's own decode to read …a before ت (nesbat, omdat; derakht has none) → derakhta. Tried on the tuning half/dev and rejected: a model-confidence colloquial-plural block (per-letter score does not separate استادا/قفلا from مستقیما/حتما), blocking تفعیل/افتعال masdars (P −0.3, R −4), removing the hamza-noun exemption to block ادعا/اعضا/القا (R −6), and requiring an Arabic letter for ا-initial plain shapes (dev −0.03). Held-out P/R 32.1/41.9 → 31.5/39.5 (موریتا FP removed, ماهیتا TP lost); dev 63.59/68.72 → 63.62/68.73; test 63.34/68.75 → 63.36/68.78.
+
+### Round: فَعالة tanvin vowel (pt95u follow-up)
+Ta-marbuta tanvin on a 6-letter CCAC+ت+ا word constrains the first radical to fatha: صراحتا serahatan → sarahatan. Dev 63.62/68.73 unchanged.

@@ -86,6 +86,8 @@ export function tanvinShape(w: string): { at: number; test: (l: string) => boole
     const out = [{ at: n - 3, test: (l: string) => /^[^aeoiuA]a$/.test(l) }, { at: n - 2, test: (l: string) => l === 't' }];
     // فَعلة / فُعلة base (نسبت، عمدت): the middle radical is unvowelled
     if (n === 5 && !VOWEL_LETTER.test(w.slice(1, 3))) out.push({ at: 1, test: noVowel });
+    // فَعالة adverbs (صراحتاً، سلامتاً): tanvin readings take fatha on the first radical
+    if (n === 6 && w[2] === 'ا' && !VOWEL_LETTER.test(w[1])) out.push({ at: 0, test: (l: string) => /a$/.test(l) });
     return out;
   }
   if (why === 'pattern فَعل') return [{ at: 1, test: noVowel }, { at: 2, test: noVowel }];
