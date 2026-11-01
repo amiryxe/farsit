@@ -103,3 +103,16 @@ describe('function words', () => {
     expect(explain('و').tokens[0]).toMatchObject({ functionWord: true });
   });
 });
+
+describe('phrase ezafe', () => {
+  for (const [fa, en] of [
+    ['پارچه های زیبا', 'parche haye ziba'], ['پارچه‌های زیبا', 'parchehaye ziba'], ['درختای بلند', 'derakhtaye boland'],
+    ['کتاب‌های من', 'ketabhaye man'], ['پارچه‌های قرمز و آبی', 'parchehaye ghermez va abi'],
+    ['کتاب‌ها و دفترهای مدرسه', 'ketabha va daftarhaye madrese'], ['این پارچه‌های', 'in parchehay'],
+    ['دانشجوی خوب', 'daneshjuye khub'], ['خانه‌ی بزرگ', 'khaneye bozorg'], ['صدای بلند.', 'sedaye boland.'],
+    ['کتاب‌های می‌خرم', 'ketabhay mikharam'], ['زیبایی شهر', 'zibayi shahr'], ['ماهی بزرگ', 'mahi bozorg'], ['کتابی خوب', 'ketabi khub'],
+  ] as const) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
+  it('slugify respects it', () => expect(slugify('پارچه های زیبا')).toBe('parche-haye-ziba'));
+  it('can be switched off', () => expect(transliterate('درختای بلند', { ezafe: false })).toBe('derakhtay boland'));
+  it('single words unchanged', () => expect(transliterate('درختای')).toBe('derakhtay'));
+});

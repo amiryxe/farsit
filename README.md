@@ -7,7 +7,10 @@ import { transliterate, slugify, explain } from 'persian-slug';
 transliterate('استقامت در اصفهان'); // "esteghamat dar esfahan"
 slugify('آموزش برنامه‌نویسی ۱۴۰۳');  // "amuzesh-barnamenevisi-1403"
 explain('استقامت');                  // per-letter trace: which layer decided what
+transliterate('درختای بلند');        // "derakhtaye boland" — phrase-level ezafe
 ```
+
+**Phrase ezafe** (option `ezafe`, default on; slugify follows it): a word ending in the glide ی — stem ending in ا/و/ه + ی, e.g. ‌های، درختای، دانشجوی، خانه‌ی — gets the ezafe vowel when another content word follows in the same phrase: `پارچه های زیبا` → `parche haye ziba`, `کتاب‌های من` → `ketabhaye man`. Not at the end of a phrase or before punctuation (`این پارچه‌های` → `in parchehay`), not before conjunctions/prepositions/the copula (و، که، را، از، به، است، بود…), and not before verb-shaped words (می‌/نمی‌ prefix, ‌اند/‌ام perfect endings). Consonant + ی (کتابی، ماهی، زیبایی) is the vowel i and is never touched. Single-word output is unchanged.
 
 Pipeline: normalization → ZWNJ morphology (learned affix table) → Arabic wazn templates → compact graphone n-gram + letter-context model (Viterbi beam 8) → Finglish; plus a fixed table of 30 function words rendering.
 

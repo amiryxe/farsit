@@ -19,6 +19,9 @@ export interface TransliterateOptions extends RenderOptions {
   layers?: Layers;
   /** Viterbi beam width (default 8). Higher = slightly more accurate, slower. */
   beam?: number;
+  /** Phrase-level ezafe: a word ending in the glide ی (‌های، درختای، دانشجوی، خانه‌ی) followed by another
+   * content word in the same phrase gets the ezafe vowel (haye ziba). Default true. Single words are unaffected. */
+  ezafe?: boolean;
 }
 
 export interface SlugifyOptions extends TransliterateOptions {
@@ -53,10 +56,34 @@ function word(w: string, opt: TransliterateOptions): string {
   return out;
 }
 
+// ezafe never links into conjunctions, prepositions, particles or the copula (pronouns/determiners do take it)
+const NO_EZAFE_NEXT = new Set(['و', 'یا', 'اما', 'ولی', 'اگر', 'چون', 'تا', 'که', 'از', 'به', 'با', 'در', 'بر', 'برای', 'را', 'هم', 'نه', 'چه', 'است', 'هست', 'نیست', 'بود', 'شد', 'باشد', 'شود', 'می', 'نمی']);
+/** structural verb shape: می‌/نمی‌ prefix, or a perfect participle + personal ending (رفته‌اند) */
+const verbLike = (w: string) => /^ن?می\u200c?/.test(w) && w.length > 3 || /ه\u200c(?:ا[ن]?د|ام|ای|ایم|اید|است)$/.test(w);
+/** glide ی: stem ending in ا / و / ه (incl. ‌های, ‌ی after silent h) + ی */
+const glide = (w: string) => w.length >= 2 && w.endsWith('ی') && /[اوه\u200c]$/.test(w.slice(0, -1).replace(/(ه)\u200c$/, '$1'));
+const ezafeOk = (w: string, next: string | undefined, out: string) =>
+  next !== undefined && glide(w) && /[aoue]y$/.test(out) && !NO_EZAFE_NEXT.has(next) && !verbLike(next);
+
+/** index of the next Persian token if only spaces / ZWNJ separate it from token i */
+function nextWord(toks: { text: string; persian: boolean }[], i: number): string | undefined {
+  for (let j = i + 1; j < toks.length; j++) {
+    if (toks[j].persian) return toks[j].text;
+    if (!/^[\s\u200c]*$/.test(toks[j].text)) return undefined;
+  }
+  return undefined;
+}
+
 /** Transliterate Persian text to Finglish. Non-Persian characters pass through (digits become ASCII). */
 export function transliterate(text: string, opt: TransliterateOptions = {}): string {
   let out = '';
-  for (const t of tokenize(text)) out += t.persian ? word(t.text, opt) : t.text;
+  const toks = tokenize(text);
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (!t.persian) { out += t.text; continue; }
+    const w = word(t.text, opt);
+    out += opt.ezafe !== false && ezafeOk(t.text, nextWord(toks, i), w) ? w + 'e' : w;
+  }
   return out;
 }
 
@@ -81,14 +108,18 @@ export interface Explanation {
   input: string;
   normalized: string;
   output: string;
-  tokens: ({ text: string; persian: false } | ({ persian: true } & WordTrace))[];
+  tokens: ({ text: string; persian: false } | ({ persian: true; ezafe?: boolean } & WordTrace))[];
 }
 
 /** Like `transliterate`, but returns every decision each layer made — for debugging and the demo. */
 export function explain(text: string, opt: TransliterateOptions = {}): Explanation {
-  const tokens: Explanation['tokens'] = tokenize(text).map((t) =>
-    t.persian ? { persian: true as const, ...getCore().word(t.text, opt.layers, opt, opt.beam) } : { text: t.text, persian: false as const },
-  );
+  const toks = tokenize(text);
+  const tokens: Explanation['tokens'] = toks.map((t, i) => {
+    if (!t.persian) return { text: t.text, persian: false as const };
+    const tr = getCore().word(t.text, opt.layers, opt, opt.beam);
+    return opt.ezafe !== false && ezafeOk(t.text, nextWord(toks, i), tr.output)
+      ? { persian: true as const, ...tr, output: tr.output + 'e', ezafe: true } : { persian: true as const, ...tr };
+  });
   return {
     input: text,
     normalized: normalize(text),
