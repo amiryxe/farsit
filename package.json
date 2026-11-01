@@ -1,10 +1,35 @@
 {
   "name": "farsit",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Accurate Persian → Finglish (Latin) transliteration. No AI, no dictionary, zero deps. Slugs included.",
-  "type": "module",
+  "keywords": [
+    "persian",
+    "farsi",
+    "slug",
+    "slugify",
+    "transliteration",
+    "finglish",
+    "pinglish",
+    "romanization",
+    "g2p",
+    "url",
+    "seo",
+    "zero-dependency",
+    "offline",
+    "typescript",
+    "farsit"
+  ],
+  "homepage": "https://github.com/amiryxe/farsit#readme",
+  "bugs": {
+    "url": "https://github.com/amiryxe/farsit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amiryxe/farsit.git"
+  },
   "license": "MIT",
   "author": "Amir Salehi (amiryxe)",
+  "type": "module",
   "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -26,23 +51,6 @@
     "LICENSE",
     "README.md"
   ],
-  "keywords": [
-    "persian",
-    "farsi",
-    "slug",
-    "slugify",
-    "transliteration",
-    "finglish",
-    "pinglish",
-    "romanization",
-    "g2p",
-    "url",
-    "seo",
-    "zero-dependency",
-    "offline",
-    "typescript",
-    "farsit"
-  ],
   "scripts": {
     "build": "tsup && tsc -p tsconfig.build.json && node tools/dts.mjs",
     "train": "tsx tools/train.ts",
@@ -52,7 +60,8 @@
     "typecheck": "tsc --noEmit -p .",
     "demo": "vite demo --port 5180 --host",
     "demo:build": "vite build demo",
-    "size": "node tools/size.mjs"
+    "size": "node tools/size.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run size"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
