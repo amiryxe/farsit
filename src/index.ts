@@ -38,21 +38,21 @@ export interface SlugifyOptions extends TransliterateOptions {
 let core: Core | undefined;
 const getCore = () => (core ??= new Core(DATA));
 
-/** Small memo for the default configuration — real text repeats words a lot. */
-const cache = new Map<string, string>();
-const CACHE_MAX = 10_000;
+/**
+ * Memo for the default configuration — real text repeats words a lot. Two generations: when the
+ * young map fills, it becomes the old one; hits in the old map are promoted, so hot words survive.
+ */
+let young = new Map<string, string>(), old = new Map<string, string>();
+const GEN_MAX = 8192;
 
 function word(w: string, opt: TransliterateOptions): string {
   const plain = !opt.layers && !opt.beam && !opt.longU;
-  if (plain) {
-    const hit = cache.get(w);
-    if (hit !== undefined) return hit;
-  }
-  const out = getCore().word(w, opt.layers, opt, opt.beam).output;
-  if (plain) {
-    if (cache.size >= CACHE_MAX) cache.clear();
-    cache.set(w, out);
-  }
+  if (!plain) return getCore().word(w, opt.layers, opt, opt.beam).output;
+  let out = young.get(w);
+  if (out !== undefined) return out;
+  out = old.get(w) ?? getCore().word(w).output;
+  if (young.size >= GEN_MAX) { old = young; young = new Map(); }
+  young.set(w, out);
   return out;
 }
 

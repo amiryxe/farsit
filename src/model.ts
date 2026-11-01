@@ -70,6 +70,7 @@ interface Shape { lead: number; vowel: boolean; trail: number }
 const VOWELS = 'aeoAiu';
 /** Child keys are nodeId × RADIX + graphone digit (id + 1; digit 1 = word boundary). */
 const RADIX = 512;
+const STEP_MASK = (1 << 16) - 1;
 
 /** Open-addressing int → int hash on typed arrays: no boxing, no Map overhead on the hot path. */
 class IntMap {
@@ -107,12 +108,16 @@ export class Model {
   /** Per node: back-off weight when used as a history. */
   private readonly bow: Float32Array;
   /** Per node: longest proper suffix that is a history node (-1 for the root). */
-  private readonly link: Int32Array;
+  readonly link: Int32Array;
   /** Per node: 1 if it has children (can serve as a decoder state). */
   private readonly hasKids: Uint8Array;
   /** Context trie: (node, letter index) → child; per node an optional label distribution. */
   private ctxChild: IntMap;
-  private readonly ctxNodes: (Map<number, number> | undefined)[];
+  /** Context node → its label distribution as a slice [ctxStart[n], ctxStart[n+1]) of ctxLabel/ctxLp (empty = none). */
+  private readonly ctxStart: Int32Array;
+  private readonly ctxLabel: Int32Array;
+  private readonly ctxLp: Float64Array;
+  private distBuf = new Int32Array(64);
   private readonly ctxOffsets: number[];
   private readonly charIdx = new Map<number, number>();
   private codeBuf = new Int32Array(64);
@@ -130,6 +135,14 @@ export class Model {
   private readonly slotKey = new Int32Array(1024);
   private readonly slotIdx = new Int32Array(1024);
   private gen = 0;
+  private readonly stepKey = new Int32Array(STEP_MASK + 1).fill(-1);
+  private readonly stepNext = new Int32Array(STEP_MASK + 1);
+  private readonly stepLp = new Float64Array(STEP_MASK + 1);
+  /** Reusable hypothesis buffers (current / next), grown on demand. */
+  private hyp = new Float64Array(0);
+  private hypI = new Int32Array(0);
+  private readonly topIdx = new Int32Array(512);
+  private topK = new Int32Array(64);
 
   constructor(readonly data: ModelData) {
     const q = data.q ?? 4, dec = (code: number) => -(code - SYM_BASE) / q;
@@ -172,26 +185,27 @@ export class Model {
         if (k) { hasKids[n] = 1; this.bow[n] = (trieBows.charCodeAt(nb++) - SYM_BASE) / q - 4; stackNode.push(n); stackLeft.push(k); stackPrev.push(-1); }
       }
     }
-    // suffix links: drop the oldest graphone, then back off to the longest existing history
+    // suffix links (Aho–Corasick style, shallow nodes first): the history after dropping the oldest
+    // graphone is found by extending the parent's link chain with this node's graphone
     const link = (this.link = new Int32Array(nNodes).fill(-1));
-    const order: number[] = [];
-    for (let d = 1; d < N; d++) for (let n = 1; n < nNodes; n++) if (depth[n] === d && hasKids[n]) order.push(n);
-    const path: number[] = [];
-    for (const n of order) {
-      path.length = 0;
-      for (let x = n; x; x = parent[x]) path.push(digit[x]); // newest first
+    const byDepth = new Int32Array(nNodes), start = new Int32Array(N + 2);
+    for (let n = 1; n < nNodes; n++) start[depth[n] + 1]++;
+    for (let d = 1; d <= N + 1; d++) start[d] += start[d - 1];
+    for (let n = 1; n < nNodes; n++) byDepth[start[depth[n]]++] = n;
+    for (let i = 0; i < nNodes - 1; i++) {
+      const n = byDepth[i];
+      if (!hasKids[n]) continue;
       let best = 0;
-      for (let start = path.length - 2; start >= 0; start--) {
-        let x = 0;
-        for (let j = start; j >= 0 && x >= 0; j--) x = this.child.get(x * RADIX + path[j]);
-        if (x > 0 && hasKids[x]) { best = x; break; }
+      for (let x = link[parent[n]]; x >= 0; x = link[x]) {
+        const c = this.child.get(x * RADIX + digit[n]);
+        if (c > 0 && hasKids[c]) { best = c; break; }
       }
       link[n] = best;
     }
     // Context windows grow one letter per level (right, then left), so the levels form a trie
     // walked outwards from the centre letter: no string slicing at decode time.
     this.ctxChild = new IntMap(64);
-    const ctxNodes: (Map<number, number> | undefined)[] = [undefined];
+    const ctxNodes: (number[] | undefined)[] = [undefined];
     const kidsTmp = new Map<number, number>();
     const charIdx = (code: number) => {
       let x = this.charIdx.get(code);
@@ -213,15 +227,25 @@ export class Model {
           node = c;
         }
         const n = table.charCodeAt(i + w) - SYM_BASE;
-        const dist = new Map<number, number>();
-        for (let j = 0; j < n; j++) dist.set(table.charCodeAt(i + w + 1 + j) - SYM_BASE, dec(ps.charCodeAt(p++)));
+        const dist: number[] = [];
+        for (let j = 0; j < n; j++) dist.push(table.charCodeAt(i + w + 1 + j) - SYM_BASE, dec(ps.charCodeAt(p++)));
         ctxNodes[node] = dist;
         i += w + 1 + n;
       }
     }
     this.ctxChild = new IntMap(kidsTmp.size);
     for (const [key, c] of kidsTmp) this.ctxChild.set(key, c);
-    this.ctxNodes = ctxNodes;
+    let total = 0;
+    for (const d of ctxNodes) if (d) total += d.length / 2;
+    this.ctxStart = new Int32Array(ctxNodes.length + 1);
+    this.ctxLabel = new Int32Array(total);
+    this.ctxLp = new Float64Array(total);
+    for (let n = 0, o = 0; n < ctxNodes.length; n++) {
+      this.ctxStart[n] = o;
+      const d = ctxNodes[n];
+      if (d) for (let j = 0; j < d.length; j += 2) { this.ctxLabel[o] = d[j]; this.ctxLp[o++] = d[j + 1]; }
+      this.ctxStart[n + 1] = o;
+    }
     this.ctxOffsets = levels.map(([l, r], j) => (j === 0 ? 0 : r > levels[j - 1][1] ? r : -l));
     this.maxL = Math.max(...levels.map((x) => x[0]));
     this.maxR = Math.max(...levels.map((x) => x[1]));
@@ -258,6 +282,9 @@ export class Model {
    * and (in `nextState`) the state after it: the longest known history that is a suffix.
    */
   private step(h: number, g: number): number {
+    // direct-mapped memo: the same (state, graphone) pairs recur across hypotheses, layers and words
+    const key = h * RADIX + g, slot = (Math.imul(key, 0x9e3779b1) >>> 16) & STEP_MASK;
+    if (this.stepKey[slot] === key) { this.nextState = this.stepNext[slot]; return this.stepLp[slot]; }
     let acc = 0, lp = NaN, st = -1;
     for (let n = h; n >= 0; n = this.link[n]) {
       const c = this.child.get(n * RADIX + g);
@@ -269,7 +296,9 @@ export class Model {
       if (lp !== lp) acc += this.bow[n];
     }
     this.nextState = st < 0 ? 0 : st;
-    return lp === lp ? lp : acc + FLOOR;
+    const v = lp === lp ? lp : acc + FLOOR;
+    this.stepKey[slot] = key; this.stepNext[slot] = this.nextState; this.stepLp[slot] = v;
+    return v;
   }
 
   /**
@@ -307,24 +336,24 @@ export class Model {
     return 0;
   }
 
-  /** Longest-matching context distribution for each position. */
-  private contextDists(letters: string): (Map<number, number> | undefined)[] {
-    const n = letters.length, out: (Map<number, number> | undefined)[] = new Array(n);
+  /** Longest-matching context node (with a distribution) for each position; 0 = none. */
+  private contextDists(letters: string): Int32Array {
+    const n = letters.length, out = this.distBuf.length >= n ? this.distBuf : (this.distBuf = new Int32Array(n * 2));
     const L = this.maxL, codes = this.codeBuf.length >= n + L + this.maxR ? this.codeBuf : (this.codeBuf = new Int32Array((n + L + this.maxR) * 2));
     const padL = this.charIdx.get(PAD_LEFT.charCodeAt(0)) ?? 0, padR = this.charIdx.get(PAD_RIGHT.charCodeAt(0)) ?? 0;
     for (let i = 0; i < L; i++) codes[i] = padL;
     for (let i = 0; i < n; i++) codes[L + i] = this.charIdx.get(letters.charCodeAt(i)) ?? 0;
     for (let i = 0; i < this.maxR; i++) codes[L + n + i] = padR;
-    const offs = this.ctxOffsets, nodes = this.ctxNodes, kids = this.ctxChild;
+    const offs = this.ctxOffsets, cs = this.ctxStart, kids = this.ctxChild;
     for (let i = 0; i < n; i++) {
       const c = i + L;
-      let node = 0, dist: Map<number, number> | undefined;
+      let node = 0, dist = 0;
       for (let j = 0; j < offs.length; j++) {
         const x = codes[c + offs[j]];
         if (!x) break;
         node = kids.get(node * 128 + x);
         if (node < 0) break;
-        if (nodes[node]) dist = nodes[node];
+        if (cs[node + 1] > cs[node]) dist = node;
       }
       out[i] = dist;
     }
@@ -340,11 +369,15 @@ export class Model {
     const { labels, lambda } = this.data;
     const dists = this.contextDists(letters);
     const cap = Math.min(Math.max(beam, 1) * 64, 512);
-    let hState = new Int32Array(cap), hScore = new Float64Array(cap), hBack = new Int32Array(cap), hPh = new Int32Array(cap);
-    let nState = new Int32Array(cap), nScore = new Float64Array(cap), nBack = new Int32Array(cap), nPh = new Int32Array(cap);
+    if (this.hyp.length < 2 * cap) { this.hyp = new Float64Array(2 * cap); this.hypI = new Int32Array(6 * cap); }
+    const I = this.hypI.buffer;
+    let hScore = this.hyp.subarray(0, cap), nScore = this.hyp.subarray(cap, 2 * cap);
+    let hState = new Int32Array(I, 0, cap), hBack = new Int32Array(I, 4 * cap, cap), hPh = new Int32Array(I, 8 * cap, cap);
+    let nState = new Int32Array(I, 12 * cap, cap), nBack = new Int32Array(I, 16 * cap, cap), nPh = new Int32Array(I, 20 * cap, cap);
     const need = letters.length * cap + 1;
     if (this.backLabel.length < need) { this.backLabel = new Int32Array(need * 2); this.backPrev = new Int32Array(need * 2); }
     const bl = this.backLabel, bp = this.backPrev;
+    if (this.topK.length < beam) this.topK = new Int32Array(beam);
     const { stamp, slotKey, slotIdx } = this;
     let nb = 0, nh = 1;
     hState[0] = this.advance(0, 1); hScore[0] = 0; hBack[0] = -1; hPh[0] = 0; // after the word boundary
@@ -358,12 +391,14 @@ export class Model {
         if (!allowed.length) for (let c = 0; c < e.g.length; c++) allowed.push(c);
       }
       const dist = dists[i];
-      let nn = 0;
-      const gen = ++this.gen;
+      let nn = 0, tm = 0, thr = -Infinity;
+      const gen = ++this.gen, tk = this.topK;
       for (const c of allowed) {
         const label = e!.label[c], g = e!.g[c];
         const shape = this.shapes[label];
-        const ctxScore = lambda * (dist?.get(label) ?? FLOOR);
+        let ctxLp = FLOOR;
+        for (let x = this.ctxStart[dist], end = this.ctxStart[dist + 1]; x < end; x++) if (this.ctxLabel[x] === label) { ctxLp = this.ctxLp[x]; break; }
+        const ctxScore = lambda * ctxLp;
         for (let j = 0; j < nh; j++) {
           const ph = hPh[j], hrun = ph >> 1, hsv = ph & 1;
           // phonotactics: no consonant cluster before the first vowel, never 4 consonants in a row
@@ -375,6 +410,8 @@ export class Model {
             run = hrun + shape.lead; sv = hsv;
             if (run >= (sv ? 4 : 2)) continue;
           }
+          // log p ≤ 0, so this extension can't beat the current beam-th best state: skip the lookup
+          if (hScore[j] + ctxScore < thr) continue;
           const st = hState[j];
           const score = hScore[j] + this.step(st, g) + ctxScore;
           const state = this.nextState, nph = (run << 1) | sv;
@@ -393,11 +430,27 @@ export class Model {
           }
           nScore[k] = score;
           bl[nb] = label; bp[nb] = hBack[j]; nBack[k] = nb++;
+          // keep the `beam` best distinct states (scores only ever rise) → pruning threshold
+          let y = 0;
+          while (y < tm && tk[y] !== k) y++;
+          if (y === tm) { if (tm < beam) tm++; else if (score <= nScore[tk[tm - 1]]) continue; else y = tm - 1; }
+          while (y > 0 && nScore[tk[y - 1]] < score) { tk[y] = tk[y - 1]; y--; }
+          tk[y] = k;
+          if (tm === beam) thr = nScore[tk[tm - 1]];
         }
       }
       if (!nn) return { labels: [...letters].map(() => ''), score: -Infinity };
       if (nn > beam) {
-        const idx = Array.from({ length: nn }, (_, x) => x).sort((a, b) => nScore[b] - nScore[a]);
+        // top-`beam` by score, ties in index order (same result as a stable sort, no allocation)
+        const idx = this.topIdx;
+        let m = 0;
+        for (let x = 0; x < nn; x++) {
+          const v = nScore[x];
+          if (m === beam && v <= nScore[idx[m - 1]]) continue;
+          let y = m < beam ? m++ : m - 1;
+          while (y > 0 && nScore[idx[y - 1]] < v) { idx[y] = idx[y - 1]; y--; }
+          idx[y] = x;
+        }
         for (let x = 0; x < beam; x++) {
           const y = idx[x];
           hState[x] = nState[y]; hScore[x] = nScore[y]; hBack[x] = nBack[y]; hPh[x] = nPh[y];
