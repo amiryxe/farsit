@@ -1,6 +1,6 @@
 # persian-slug benchmark results
 
-Generated 2026-11-01T10:35:07.093Z · Node v26.8.1 · darwin/arm64
+Generated 2026-11-01T10:48:16.935Z · Node v26.8.1 · darwin/arm64
 
 ## Accuracy (test split: 4367 words, stems never seen in training)
 
@@ -41,17 +41,17 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | metric | value |
 |---|---|
-| cold (first 1000 words, fresh JIT) | 29.5 µs/word |
-| warm unique words (20,000, no memo, best of 3) | 33.0 µs/word · 30,323 words/s |
-| running text (200k tokens, Zipf-like, memo on) | 51,959 words/s |
-| load: import dist/index.js (median of 7 fresh processes) | 2.0 ms |
-| load: first call incl. model decode (median) | 17.5 ms |
+| cold (first 1000 words, fresh JIT) | 114.3 µs/word |
+| warm unique words (20,000, no memo, best of 3) | 20.4 µs/word · 49,080 words/s |
+| running text (200k tokens, Zipf-like, memo on) | 108,658 words/s |
+| load: import dist/index.js (median of 7 fresh processes) | 1.9 ms |
+| load: first call incl. model decode (median) | 17.3 ms |
 
 ## Size
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 267.9 KB | 145.9 KB | 128.1 KB |
+| dist/index.js (whole library, minified) | 270.3 KB | 146.8 KB | 129.0 KB |
 | model data (src/generated/data.ts) | 249.2 KB | 138.3 KB | 121.2 KB |
 
 ## Head-to-head (same 4367 test words)
@@ -64,12 +64,12 @@ pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) tes
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| persian-slug (this) | 67.69 | 68.63 | 72.73 | 34.4 | 145.9 KB |
-| persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 41.4 | 7.2 KB |
+| persian-slug (this) | 67.69 | 68.63 | 72.73 | 21.4 | 146.8 KB |
+| persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 46.9 | 7.2 KB |
 | persian-to-pinglish 0.6.0 (no lexicon) | 28.28 | 28.72 | 33.05 | 41.4 | 7.2 KB |
-| pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 15.1 | 352.5 KB |
-| @pinooxhq/slug 0.2.0 toFinglish | 19.76 | 20.06 | 24.98 | 6.1 | 6.0 KB |
-| f2f 0.1.0 simplef2f | 18.59 | 18.80 | 22.81 | 1.4 | 1.1 KB |
+| pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 15.4 | 352.5 KB |
+| @pinooxhq/slug 0.2.0 toFinglish | 19.76 | 20.06 | 24.98 | 6.4 | 6.0 KB |
+| f2f 0.1.0 simplef2f | 18.59 | 18.80 | 22.81 | 1.3 | 1.1 KB |
 ## History
 
 | metric | e5a0561 (447 exceptions) | 9c51fc6 (447 exceptions) | now (30 function words only) |
@@ -119,3 +119,5 @@ Rules in tools/clean.ts (training only): ezafe strip 1,578, -ye → -y 4,690, ش
 - **150 KB budget**: frequency-weighted graphone counts (1+0.25·ln(1+count)), prune 6→4, minContext 6→5, minShift 0.45→0.5; wazn margins re-tuned. Dev 65.85→68.35. Dev accuracy vs bundle size: ~98 KB 65.8 · ~119 KB 67.2 · ~139 KB 67.6 · 148.6 KB 68.35. Test (cleaned) 67.7 exact / 72.7 weighted; raw 59.2 / 65.3; slug 96/110. Warm speed 32.8→37.9 µs/word, first call 14→18 ms. Known regressions: مردم moraddam, عمدتا amdatan.
 
 - **Wazn confidence gate + fw2/p14 model** — training counts weighted 1+2·ln(1+count), prune 14; wazn is skipped when the free decode is single-segment, confident (score/letter > −3.1, dev-tuned) and fully familiar (every graphone found at full history). Tanvin shape rule now also applies when the model reads "an" by itself. Dev 68.48 % (w 73.40). Test cleaned 67.6 / 72.5 (was 67.7 / 72.7), raw 59.2 / 65.3 (unchanged). Slug cases 99/110 (was 96). Top-400 frequent dev words 382 (was 373). 145.9 KB gz, 34.4 µs/word. Fixed: مادر کنید مردم افراد اعمال همدان کشور افزایش. Still wrong: روش rush, متن moten, رشت resht, کاملا kamela, باعث bas, برنده borrande, عمدتا amdatan, بسیاری besayyari (new).
+
+- **Final cleanup + performance pass** — no output changes (regression diff vs frozen `bench/baseline.json`: 0 of all dev+test words, slugs 99/110, phrases 15/16). Decoder: direct-mapped step memo, reusable hypothesis buffers, allocation-free top-k, exact bound pruning, flat context tables; generational word memo instead of clear-all cache. Warm unique words ~33 → ~20.4 µs/word; running text ~60k → ~109–126k words/s. Core: wazn/tanvin split into helpers, duplicate stem decode removed, dead `tanvinMargin` path and the `WF` training toggle removed (retrained data byte-identical).

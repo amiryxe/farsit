@@ -22,7 +22,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "README.md"
   ],
   "keywords": [
     "persian",
@@ -33,7 +35,13 @@
     "finglish",
     "pinglish",
     "romanization",
-    "g2p"
+    "g2p",
+    "persian-slug",
+    "url",
+    "seo",
+    "zero-dependency",
+    "offline",
+    "typescript"
   ],
   "scripts": {
     "build": "tsup && tsc -p tsconfig.build.json && node tools/dts.mjs",
