@@ -21,6 +21,10 @@ export interface Wazn {
   labels: readonly string[];
   /** Broken plurals (اخبار، مناطق) never take a second, sound plural ending (ات، ین، ون). */
   brokenPlural?: boolean;
+  /** Only used as the stem of an implicit tanvin (فعلاً). */
+  tanvinOnly?: boolean;
+  /** Root must contain a letter only Arabic loans use (ث ح ذ ص ض ط ظ ع ق غ): keeps Persian فردا out. */
+  arabicOnly?: boolean;
 }
 
 export const WAZNS: readonly Wazn[] = [
@@ -52,6 +56,10 @@ export const WAZNS: readonly Wazn[] = [
   { name: 'فعّال', form: 'فعال', labels: ['*a', '**', 'A', '*'] },
   { name: 'افعل', form: 'افعل', labels: ['?a', '*', '*a', '*'] },
   { name: 'مفاعل', form: 'مفاعل', labels: ['ma', '*', 'A', '*e', '*'], brokenPlural: true },
+  // bare فَعل (اصل، حتم، فور) is far too common to apply alone; it only anchors an implicit tanvin (اصلا → aslan)
+  { name: 'فعل', form: 'فعل', labels: ['*a', '*', '*'], tanvinOnly: true, arabicOnly: true },
+  { name: 'اعل', form: 'اعل', labels: ['?a', '*', '*'], tanvinOnly: true, arabicOnly: true },
+  { name: 'فول', form: 'فول', labels: ['*', 'o', '*'], tanvinOnly: true },
   { name: 'مستفیل', form: 'مستفیل', labels: ['mo', 's', 'ta', '*', 'i', '*'] },
   { name: 'فعلاء', form: 'فعلا', labels: ['*o', '*', '*a', 'A'] },
 ];
@@ -83,6 +91,7 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
     for (const suf of SUFFIXES) {
       if (stem.length !== form.length + suf.text.length || !stem.endsWith(suf.text)) continue;
       if (suf.plural && wazn.brokenPlural) continue;
+      if (wazn.tanvinOnly && suf.text !== 'ا') continue;
       const labels: string[] = [];
       let root = '';
       let ok = true;
@@ -101,6 +110,7 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
           labels.push(i === form.length - 1 && suf.rootVowel && /^[^aeoAiu?]+$/.test(t) ? t + suf.rootVowel : t);
         } else ok = false;
       }
+      if (ok && wazn.arabicOnly && !/[ثحذصضطظعقغ]/.test(root)) ok = false;
       if (!ok || root.length !== [...form].filter((c) => SLOTS.includes(c)).length) continue;
       out.push({ wazn, root, suffix: suf.text, labels: [...labels, ...suf.labels], start });
     }

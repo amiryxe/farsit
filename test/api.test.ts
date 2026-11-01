@@ -8,6 +8,18 @@ describe('headline words', () => {
   it('اصفهان → esfahan', () => expect(transliterate('اصفهان')).toBe('esfahan'));
 });
 
+describe('implicit tanvin (rule-based, no word list)', () => {
+  const yes: [string, string][] = [['کاملا', 'kamelan'], ['مستقیما', 'mostaghiman'], ['فورا', 'foran'], ['اصلا', 'aslan'], ['حتما', 'hatman'], ['تقریبا', 'taghriban'], ['دقیقا', 'daghighan']];
+  for (const [fa, en] of yes) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
+  const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra']];
+  for (const [fa, en] of no) it(`${fa} keeps no tanvin`, () => expect(transliterate(fa)).toBe(en));
+});
+
+describe('Arabic plurals before wazn', () => {
+  it('اصلاحات → eslahat', () => expect(transliterate('اصلاحات')).toBe('eslahat'));
+  it('broken plurals stay a-: اخبار, افکار', () => { expect(transliterate('اخبار')).toBe('akhbar'); expect(transliterate('افکار')).toBe('afkar'); });
+});
+
 describe('Finglish conventions', () => {
   it('never uses x', () => {
     for (const [fa] of SLUG_CASES) expect(slugify(fa)).not.toMatch(/x/);

@@ -49,6 +49,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
     const base = constraintsFor(probe, e.word);
     const cands: Cand[] = [];
     for (const mt of matches) {
+      if (mt.suffix === 'ا') continue;
       const c2: Constraints = base.cs.map((x) => (x ? [...x] : x));
       waznConstraints(mt, c2);
       const r = m.decode(base.letters, toFilters(c2), 8);
@@ -71,7 +72,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   };
   let cur = evalAll();
   for (let pass = 0; pass < 3; pass++) {
-    for (const w of [...WAZNS, { name: 'tanvin' }]) {
+    for (const w of WAZNS) {
       let bestM: number | undefined = margins.get(w.name), bestV = cur;
       for (const mg of [undefined, ...MARGINS]) {
         if (mg === undefined) margins.delete(w.name); else margins.set(w.name, mg);

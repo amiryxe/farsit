@@ -30,6 +30,9 @@ export interface WordTrace {
   score: number;
 }
 
+/** Minimum log-score by which the stem alone must beat the ا-final spelling for implicit tanvin. */
+const TANVIN_STEM_GAIN = 1.5;
+
 export interface CoreData {
   model: ModelData;
   /** Learned ZWNJ affixes (see morphology.ts). */
@@ -75,6 +78,7 @@ export class Core {
         let best: { m: WaznMatch; r: typeof result; cs: Constraints; gap: number } | undefined;
         let shown: { m: WaznMatch; gap: number } | undefined;
         for (const m of matchWazn(stem.text, stem.start, (w) => w.name in this.data.waznMargins)) {
+          if (m.suffix === 'ا') continue; // tanvin has its own rule below
           const c2: Constraints = cs.map((x) => (x ? [...x] : x));
           waznConstraints(m, c2);
           const r = this.model.decode(letters, toFilters(c2), beam);
@@ -88,7 +92,27 @@ export class Core {
       }
     }
     let tanvin = false;
-    const tm = this.data.tanvinMargin;
+    // implicit tanvin (کاملا → kamelan): the stem without ا fits an Arabic pattern AND the model finds
+    // the stem more word-like on its own than the full spelling (آقا، دنیا، تنها fail one of the two).
+    if (L.wazn && !hasMarks && letters.length >= 3 && letters.endsWith('ا') && result.labels[letters.length - 1] !== 'an') {
+      const stem = segments.find((s) => s.kind === 'stem');
+      const ms = stem && stem.start + stem.text.length === letters.length ? matchWazn(stem.text, stem.start).filter((m) => m.suffix === 'ا') : [];
+      if (ms.length) {
+        const sl = letters.slice(0, -1);
+        const stemScore = this.model.decode(sl, toFilters(cs.slice(0, -1)), beam).score;
+        if (stemScore - result.score >= TANVIN_STEM_GAIN) {
+          let best: { r: typeof result; cs: Constraints } | undefined;
+          for (const m of ms) {
+            const c2: Constraints = cs.map((x) => (x ? [...x] : x));
+            waznConstraints(m, c2);
+            const r = this.model.decode(letters, toFilters(c2), beam);
+            if (!best || r.score > best.r.score) best = { r, cs: c2 };
+          }
+          if (best && best.r.labels[letters.length - 1] === 'an') { result = best.r; tanvin = true; cs.length = 0; cs.push(...best.cs); }
+        }
+      }
+    }
+    const tm = tanvin ? undefined : this.data.tanvinMargin;
     if (tm !== undefined && L.wazn && !hasMarks && letters.length >= 4 && letters.endsWith('ا') && letters[letters.length - 2] !== 'ا') {
       const c2: Constraints = cs.map((x) => (x ? [...x] : x));
       addConstraint(c2, letters.length - 1, { source: 'wazn', note: 'implicit tanvin → an', test: (l) => l === 'an' });
