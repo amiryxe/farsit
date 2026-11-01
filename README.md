@@ -1,11 +1,13 @@
-# parsislug
+# farsit
 
-> تبدیل متن فارسی به فینگلیش و اسلاگ URL، کاملاً آفلاین و الگوریتمی: بدون هوش مصنوعی، بدون اینترنت و بدون فهرست لغات. خروجی هرگز `x` ندارد (خ=kh، ش=sh، چ=ch، ژ=zh، ق/غ=gh).
+**Accurate Persian → Finglish transliteration. No AI, no dictionary, zero deps. Slugs included.**
 
-Fast, offline, algorithmic **Persian → Finglish** transliteration and **URL slugs**. Zero runtime dependencies, ESM + CJS, fully typed, ~147 KB gzip including the model.
+> موتور دقیق تبدیل متن فارسی به فینگلیش (حروف لاتین)؛ بدون هوش مصنوعی، بدون فرهنگ لغت و بدون وابستگی. اسلاگ URL هم دارد. کاملاً آفلاین و الگوریتمی؛ خروجی هرگز `x` ندارد (خ=kh، ش=sh، چ=ch، ژ=zh، ق/غ=gh).
+
+`farsit` reads Persian the way people pronounce it, filling in the short vowels Persian script leaves out, and writes it in everyday Finglish. Runs offline in the browser or Node: ESM + CJS, fully typed, ~147 KB gzip including the model.
 
 ```ts
-import { transliterate, slugify, explain } from 'parsislug';
+import { transliterate, slugify, explain } from 'farsit';
 
 transliterate('استقامت در اصفهان');   // "esteghamat dar esfahan"
 slugify('آموزش برنامه‌نویسی ۱۴۰۳');    // "amuzesh-barnamenevisi-1403"
@@ -14,10 +16,19 @@ transliterate('نسبتا');                // "nesbatan"            (implicit t
 explain('استقامت');                    // per-letter trace of every decision
 ```
 
+## Use cases
+
+- **URL slugs** for Persian titles (`slugify`)
+- **Usernames and email addresses** from Persian names
+- **Latin filenames** for uploads and exports
+- **Latin-only form fields and tickets** (banking, travel, legacy systems)
+- **Search matching** for users who type in Finglish
+- **Pronunciation hints** for learners and TTS (`explain` shows every decision)
+
 ## Install
 
 ```sh
-npm install parsislug
+npm install farsit
 ```
 
 ## API

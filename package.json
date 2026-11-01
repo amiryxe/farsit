@@ -1,7 +1,7 @@
 {
-  "name": "parsislug",
+  "name": "farsit",
   "version": "0.1.0",
-  "description": "Fast, offline, algorithmic Persian → Latin (Finglish) transliteration and URL slugs. Zero dependencies, no AI, no network.",
+  "description": "Accurate Persian → Finglish (Latin) transliteration. No AI, no dictionary, zero deps. Slugs included.",
   "type": "module",
   "license": "MIT",
   "author": "Amir Salehi (amiryxe)",
@@ -41,7 +41,7 @@
     "zero-dependency",
     "offline",
     "typescript",
-    "parsislug"
+    "farsit"
   ],
   "scripts": {
     "build": "tsup && tsc -p tsconfig.build.json && node tools/dts.mjs",

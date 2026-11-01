@@ -1,4 +1,4 @@
-# parsislug benchmark results
+# farsit benchmark results
 
 Generated 2026-11-01T14:15:59.855Z · Node v26.8.1 · darwin/arm64
 
@@ -60,11 +60,11 @@ Every output and every gold string go through the same normalization before comp
 `strict`: lowercase, a–z only, aa→a, ee→i, oo→u, ou→u, q→gh, x→kh, w→v, ei→ey. `lenient`: strict + doubled letters collapsed + final vowel+h → vowel.
 Note: competitors that ship word lists (pinglish, persian-to-pinglish default lexicon, @pinooxhq) may contain test words; ours never saw these stems.
 
-pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 88.51% on those. On the other 3209 words pinglish scores **64.19%** vs parsislug **68.62%**.
+pinglish (352 KB gz) ships a large whole-word dictionary: 1158/4367 (26.52%) test words appear verbatim in its table; it scores 88.51% on those. On the other 3209 words pinglish scores **64.19%** vs farsit **68.62%**.
 
 | system | strict % | lenient % | weighted strict % | µs/word | main file gz |
 |---|---|---|---|---|---|
-| parsislug (this) | 67.69 | 68.63 | 72.73 | 20.6 | 146.8 KB |
+| farsit (this) | 67.69 | 68.63 | 72.73 | 20.6 | 146.8 KB |
 | persian-to-pinglish 0.6.0 (default lexicon) | 28.42 | 28.85 | 33.49 | 41.4 | 7.2 KB |
 | persian-to-pinglish 0.6.0 (no lexicon) | 28.28 | 28.72 | 33.05 | 41.4 | 7.2 KB |
 | pinglish 1.0.2 | 70.64 | 71.95 | 78.08 | 14.3 | 352.5 KB |
