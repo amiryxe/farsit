@@ -7,7 +7,7 @@ import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
 import { tanvinReason, tanvinShape } from './tanvin';
 import { FUNCTION_WORDS } from './function-words';
-import { marginKey, matchWazn, waznConstraints, type WaznMatch } from './wazn';
+import { marginKey, matchWazn, shortWaznMatch, SHORT_WAZN_MARGINS, waznConstraints, type WaznMatch } from './wazn';
 
 export interface Layers {
   diacritics?: boolean;
@@ -70,7 +70,7 @@ export class Core {
     let result = this.model.decode(letters, toFilters(cs), beam);
     let wazn: WordTrace['wazn'];
     if (L.wazn && !this.gated(letters, single, result)) {
-      const w = this.bestWazn(letters, segments, cs, result, beam);
+      const w = this.bestWazn(letters, segments, cs, result, beam, !hasMarks);
       if (w) { wazn = w.trace; if (w.r) { result = w.r; cs = w.cs; } }
     }
 
@@ -107,20 +107,26 @@ export class Core {
     return gate !== undefined && single && r.score / letters.length > gate && this.model.familiarity(letters, r.labels) === 1;
   }
 
-  /** Try every matching pattern on the stem; the best-scoring one within its own dev-tuned margin wins. */
-  private bestWazn(letters: string, segments: Segment[], cs: Constraints, free: DecodeResult, beam: number) {
+  /** Try every matching pattern on the stem; the best-scoring one within its score margin wins. */
+  private bestWazn(letters: string, segments: Segment[], cs: Constraints, free: DecodeResult, beam: number, shortRoots: boolean) {
     const stem = segments.find((s) => s.kind === 'stem');
     if (!stem) return;
     let best: { m: WaznMatch; r: DecodeResult; cs: Constraints; gap: number } | undefined;
     let shown: { m: WaznMatch; gap: number } | undefined;
-    for (const m of matchWazn(stem.text, stem.start, (w) => w.name in this.data.waznMargins)) {
+    const matches = matchWazn(stem.text, stem.start, (w) => w.name in this.data.waznMargins);
+    const short = shortRoots ? shortWaznMatch(stem.text, free.labels, stem.start) : undefined;
+    if (short) matches.push(short);
+    for (const m of matches) {
       if (m.suffix === 'ا') continue; // tanvin has its own rule
       const c2 = copy(cs);
       waznConstraints(m, c2);
       const r = this.model.decode(letters, toFilters(c2), beam);
+      // A missing graphone can make the decoder relax an impossible filter.
+      // Such a path is not evidence for the proposed short-root pattern.
+      if (m === short && (!Number.isFinite(r.score) || !r.labels.every((l, i) => (c2[i] ?? []).every((k) => k.test(l))))) continue;
       const gap = free.score - r.score;
       if (!shown || gap < shown.gap) shown = { m, gap };
-      if (gap <= (this.data.waznMargins[marginKey(m)] ?? -Infinity) && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
+      if (gap <= (this.data.waznMargins[marginKey(m)] ?? SHORT_WAZN_MARGINS[m.wazn.name] ?? -Infinity) && (!best || r.score > best.r.score)) best = { m, r, cs: c2, gap };
     }
     const pick = best ?? shown;
     if (!pick) return;

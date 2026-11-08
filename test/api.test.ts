@@ -18,7 +18,7 @@ describe('implicit tanvin (structural, no word list)', () => {
     ['اتفاقا', 'ettefaghan'], ['احتمالا', 'ehtemalan'], ['مخصوصا', 'makhsusan'], ['معمولا', 'mamulan'], ['مجددا', 'mojaddadan'], ['تدریجا', 'tadrijan'], ['تقریبا', 'taghriban'], ['مستقیما', 'mostaghiman'], // derived
   ];
   // known misses of the model — tracked, not hidden — tracked, not hidden
-  for (const [fa, en] of [['عمدتا', 'omdatan'], ['روش', 'ravesh'], ['متن', 'matn'], ['رشت', 'rasht'], ['کاملا', 'kamelan'], ['برنده', 'barande'], ['باعث', 'baes']]) it.fails(`${fa} → ${en} (known miss)`, () => expect(transliterate(fa)).toBe(en));
+  for (const [fa, en] of [['عمدتا', 'omdatan'], ['روش', 'ravesh'], ['رشت', 'rasht'], ['کاملا', 'kamelan'], ['برنده', 'barande'], ['باعث', 'baes']]) it.fails(`${fa} → ${en} (known miss)`, () => expect(transliterate(fa)).toBe(en));
   for (const [fa, en] of yes) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
   const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra'],
     ['دریا', 'darya'], ['زیبا', 'ziba'], ['دانا', 'dana'], ['توانا', 'tavana'], ['بینا', 'bina'], ['آشنا', 'ashna'], ['چرا', 'chera'], ['کجا', 'koja'], ['حالا', 'hala'], ['بالا', 'bala'], ['پیدا', 'peyda'], ['هوا', 'hava'], ['صدا', 'seda'], ['سینما', 'sinama'], ['بیا', 'biya'],
@@ -115,4 +115,39 @@ describe('phrase ezafe', () => {
   it('slugify respects it', () => expect(slugify('پارچه های زیبا')).toBe('parche-haye-ziba'));
   it('can be switched off', () => expect(transliterate('درختای بلند', { ezafe: false })).toBe('derakhtay boland'));
   it('single words unchanged', () => expect(transliterate('درختای')).toBe('derakhtay'));
+});
+
+describe('conservative short-root wazn (no content-word list)', () => {
+  for (const [fa, en] of [
+    ['متن', 'matn'], ['ملی', 'melli'], ['کلی', 'kolli'], ['ملت', 'mellat'],
+    ['فنی', 'fanni'], ['حسی', 'hessi'],
+    ['حکم', 'hokm'], ['عمر', 'omr'], ['علم', 'elm'], ['فکر', 'fekr'],
+    ['ولی', 'vali'], ['علی', 'ali'], ['قوی', 'ghavi'], ['نبی', 'nabi'], ['پری', 'pari'],
+    ['کند', 'konad'], ['خبر', 'khabar'], ['لقب', 'laghab'], ['کرج', 'karaj'],
+  ]) it(`${fa} → ${en} in text and slugs`, () => {
+    expect(transliterate(fa)).toBe(en);
+    expect(slugify(fa)).toBe(en);
+  });
+
+  it('traces the proposal and can disable it', () => {
+    for (const [fa, name, free] of [['متن', 'فَعْل/فِعْل/فُعْل', 'moten'], ['ملی', 'فعّی', 'mali']]) {
+      expect(explain(fa).tokens[0]).toMatchObject({ wazn: { name, accepted: true } });
+      expect(transliterate(fa, { layers: { wazn: false } })).toBe(free);
+    }
+  });
+
+  it('written vowels and tashdid remain authoritative', () => {
+    expect(transliterate('مَتْن')).toBe('matn');
+    expect(transliterate('مِلّی')).toBe('melli');
+    expect(transliterate('کُلّی')).toBe('kolli');
+    expect(transliterate('مَلی')).toBe('mali');
+    expect(transliterate('مُتِن')).toBe('moten');
+  });
+
+  it('keeps ZWNJ compounds glued', () => {
+    expect(transliterate('حسی‌لمسی')).toBe('hessilamsi');
+    expect(slugify('حسی‌لمسی')).toBe('hessilamsi');
+    expect(transliterate('کتاب‌ها')).toBe('ketabha');
+    expect(slugify('کتاب‌ها')).toBe('ketabha');
+  });
 });

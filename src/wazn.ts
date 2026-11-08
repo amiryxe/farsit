@@ -119,6 +119,42 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
   return out;
 }
 
+const SHORT_CODA: Wazn = { name: 'فَعْل/فِعْل/فُعْل', form: 'فعل', labels: ['*a|e|o', '*', '*'] };
+const SHORT_NISBA: Wazn = { name: 'فعّی', form: 'فعی', labels: ['*a|e|o', '**', 'i'] };
+
+/** Fixed, conservative score caps for the conditional short-root proposals below. */
+export const SHORT_WAZN_MARGINS: Readonly<Record<string, number>> = {
+  'فَعْل/فِعْل/فُعْل': 0.5,
+  'فعّی': 1.5,
+};
+
+/**
+ * Short spellings do not identify a unique wazn. Offer a competing reading only
+ * when its shape supplies evidence; the model still chooses the vowel and must
+ * score within the small margin above. Never force all triliterals to فَعْل.
+ */
+export function shortWaznMatch(stem: string, free: readonly string[], start = 0): WaznMatch | undefined {
+  if (stem.length !== 3) return;
+  const a = rootValue(stem[0]), b = rootValue(stem[1]);
+  if (!a || !b || ![a + 'a', a + 'e', a + 'o'].includes(free[start])) return;
+  const vowels = [a + 'a', a + 'e', a + 'o'].join('|');
+  let wazn: Wazn, labels: string[], root: string;
+  if (stem[2] === 'ی' && free[start + 1] === b && free[start + 2] === 'i') {
+    // Geminate-root nisba, CVCّ + ی: keep a/e/o in competition, not a fixed e.
+    wazn = SHORT_NISBA; root = stem.slice(0, 2);
+    labels = [vowels, b + b, 'i'];
+  } else {
+    const c = rootValue(stem[2]);
+    // A rising-sonority coda (obstruent + nasal/liquid) is prone to /e/
+    // epenthesis. Do not delete vowels in other clusters, or lexical /a/, /o/.
+    if (!c || !/^[mnlr]$/.test(c) || /^[mnlr]$/.test(b)
+      || free[start + 1] !== b + 'e' || free[start + 2] !== c) return;
+    wazn = SHORT_CODA; root = stem;
+    labels = [vowels, b, c];
+  }
+  return { wazn, root, suffix: '', labels, start };
+}
+
 /** Which dev-tuned margin governs a match: tanvin adverbs (کاملا) get their own, shared by all patterns. */
 export const marginKey = (m: WaznMatch): string => (m.suffix === 'ا' ? 'tanvin' : m.wazn.name);
 
