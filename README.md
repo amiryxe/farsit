@@ -94,7 +94,7 @@ Also exported: `normalize` (Arabic → Persian letters, digits, ZWNJ cleanup) an
 6. **Model**: a compact graphone 4-gram trie LM plus a letter-context model, decoded with a Viterbi beam.
 7. **Phrase ezafe**, then rendering to Finglish.
 
-The only fixed pronunciations are 30 closed-class function words (`src/function-words.ts`: و، از، به، که …). There are no lists of names, places or content words. The model is trained on the HomoRich G2P corpus (CC0-1.0).
+The only fixed pronunciations are 30 closed-class function words (`src/function-words.ts`: و، از، به، که …). That list must not grow. There is no dictionary, gazetteer, or exception list of names, places, or content words — not in the decoder and not in the model. Accuracy comes from general rules and the statistical model trained on the HomoRich G2P corpus (CC0-1.0). See [AGENTS.md](AGENTS.md).
 
 ## Results
 
@@ -102,12 +102,12 @@ Measured on a held-out test split of 4,367 words whose stems never appear in tra
 
 | | |
 |---|---|
-| exact match (cleaned refs) | **67.6 %** · 72.5 % frequency-weighted |
-| exact match (raw HomoRich refs) | 59.2 % · 65.3 % weighted |
+| exact match (cleaned refs) | **67.7 %** · 72.7 % frequency-weighted |
+| exact match (raw HomoRich refs) | 59.3 % · 65.5 % weighted |
 | hand-written slug cases | 99 / 110 |
 | speed (Node, Apple Silicon) | ~20 µs per unique word (~49k words/s); ~110–125k words/s on running text |
 | load | import ~2 ms, first call ~16–17 ms |
-| size | 147 KB gzip / 129 KB brotli (whole library + model) |
+| size | 146 KB gzip / 130 KB brotli (whole library + model) |
 
 See [bench/RESULTS.md](bench/RESULTS.md) for the full numbers, the ablations and a head-to-head against other npm packages.
 

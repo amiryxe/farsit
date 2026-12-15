@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { explain, normalize, slugify, transliterate } from '../src/index';
+import { FUNCTION_WORDS } from '../src/function-words';
 import { render } from '../src/render';
 import { SLUG_CASES } from './cases';
 
@@ -17,7 +18,7 @@ describe('implicit tanvin (structural, no word list)', () => {
     ['واقعا', 'vaghean'], ['ظاهرا', 'zaheran'], ['دائما', 'daeman'], ['اخیرا', 'akhiran'], ['اساسا', 'asasan'], ['عموما', 'omuman'], ['دقیقا', 'daghighan'], // فاعل/فعیل/فعال/فعول
     ['اتفاقا', 'ettefaghan'], ['احتمالا', 'ehtemalan'], ['مخصوصا', 'makhsusan'], ['معمولا', 'mamulan'], ['مجددا', 'mojaddadan'], ['تدریجا', 'tadrijan'], ['تقریبا', 'taghriban'], ['مستقیما', 'mostaghiman'], // derived
   ];
-  // known misses of the model — tracked, not hidden — tracked, not hidden
+  // known misses of the model — tracked, not hidden
   for (const [fa, en] of [['عمدتا', 'omdatan'], ['روش', 'ravesh'], ['رشت', 'rasht'], ['کاملا', 'kamelan'], ['برنده', 'barande'], ['باعث', 'baes']]) it.fails(`${fa} → ${en} (known miss)`, () => expect(transliterate(fa)).toBe(en));
   for (const [fa, en] of yes) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
   const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra'],
@@ -28,6 +29,8 @@ describe('implicit tanvin (structural, no word list)', () => {
 
 describe('Arabic plurals before wazn', () => {
   it('اصلاحات → eslahat', () => expect(transliterate('اصلاحات')).toBe('eslahat'));
+  it('نتایج → natayej (فعایل)', () => expect(transliterate('نتایج')).toBe('natayej'));
+  it('تورم → tavarrom (hollow و)', () => expect(transliterate('تورم')).toBe('tavarrom'));
   it('broken plurals stay a-: اخبار, افکار', () => { expect(transliterate('اخبار')).toBe('akhbar'); expect(transliterate('افکار')).toBe('afkar'); });
 });
 
@@ -100,7 +103,22 @@ describe('handmade slug cases', () => {
 describe('function words', () => {
   it('reads the fixed closed-class words', () => {
     expect(transliterate('و از به با را که')).toBe('va az be ba ra ke');
+    expect(transliterate('چون')).toBe('chon');
     expect(explain('و').tokens[0]).toMatchObject({ functionWord: true });
+  });
+  it('stays a closed class of 30', () => {
+    expect(Object.keys(FUNCTION_WORDS)).toHaveLength(30);
+  });
+});
+
+describe('orthography (no word list)', () => {
+  it('reads a word-initial ی as the consonant y', () => {
+    expect(transliterate('یلدا')).toMatch(/^y/);
+    expect(transliterate('یک')).toBe('yek');
+  });
+  it('reads ه after alef as h', () => {
+    expect(transliterate('ماه')).toBe('mah');
+    expect(transliterate('راه')).toBe('rah');
   });
 });
 

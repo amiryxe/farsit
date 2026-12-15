@@ -5,7 +5,7 @@
  */
 export interface Constraint {
   /** Which layer produced it — shown by `explain`. */
-  source: 'diacritic' | 'morphology' | 'wazn';
+  source: 'diacritic' | 'morphology' | 'wazn' | 'orthography';
   /** Human-readable reason, e.g. "fatha → a". */
   note: string;
   test: (label: string) => boolean;

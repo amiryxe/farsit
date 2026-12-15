@@ -120,4 +120,12 @@ Rules in tools/clean.ts (training only): ezafe strip 1,578, -ye → -y 4,690, ش
 
 - **Wazn confidence gate + fw2/p14 model** — training counts weighted 1+2·ln(1+count), prune 14; wazn is skipped when the free decode is single-segment, confident (score/letter > −3.1, dev-tuned) and fully familiar (every graphone found at full history). Tanvin shape rule now also applies when the model reads "an" by itself. Dev 68.48 % (w 73.40). Test cleaned 67.6 / 72.5 (was 67.7 / 72.7), raw 59.2 / 65.3 (unchanged). Slug cases 99/110 (was 96). Top-400 frequent dev words 382 (was 373). 145.9 KB gz, 34.4 µs/word. Fixed: مادر کنید مردم افراد اعمال همدان کشور افزایش. Still wrong: روش rush, متن moten, رشت resht, کاملا kamela, باعث bas, برنده borrande, عمدتا amdatan, بسیاری besayyari (new).
 
+### Round: hollow و, فعایل, initial ی (no word lists)
+
+Rules only; the graphone model was not retrained. چون in the 30 function words is now `chon` (corpus majority). و is a root consonant except immediately after م. New dev-tuned pattern فعایل (margin 6). Word-initial ی must be the consonant y; final ه after ا/آ is h.
+
+Dev cleaned 68.48 → 68.73 exact, 73.40 → 73.79 weighted, top-400 333 → 337. Test cleaned 67.55 → 67.67 exact, 72.55 → 72.72 weighted; raw 59.19 → 59.29 exact, 65.28 → 65.45 weighted. Slugs stay 99/110. The eleven slug misses are unchanged: the place names disagree with a frequent homograph or were never seen (رشت، قم، همدان، اراک، کردستان); سینما and پاییز and حسین already match the corpus spelling (sinama, payiz, hoseyn); انگلیسی and آنلاین and پایتون are loanword vowels the model does not beat without a per-word reading.
+
+Fixes include نتایج natayej, تورم tavarrom, چون chon, متن matn, یدک yadak, تنویر tanvir, تکوین takvin. Collateral misses from the same rules (still a net gain): تورش tavarrosh, توخت tavakht, باوره bavere, شاتوت shatevat, یکصد yaksad, بساید basayed.
+
 - **Final cleanup + performance pass** — no output changes (regression diff vs frozen `bench/baseline.json`: 0 of all dev+test words, slugs 99/110, phrases 15/16). Decoder: direct-mapped step memo, reusable hypothesis buffers, allocation-free top-k, exact bound pruning, flat context tables; generational word memo instead of clear-all cache. Warm unique words ~33 → ~20.4 µs/word; running text ~60k → ~109–126k words/s. Core: wazn/tanvin split into helpers, duplicate stem decode removed, dead `tanvinMargin` path and the `WF` training toggle removed (retrained data byte-identical).

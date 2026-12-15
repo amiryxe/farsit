@@ -5,7 +5,7 @@
  */
 export const FUNCTION_WORDS: Readonly<Record<string, string>> = {
   // conjunctions
-  'و': 'va', 'یا': 'yA', 'اما': '?ammA', 'ولی': 'vali', 'اگر': '?agar', 'چون': 'Cun', 'تا': 'tA', 'که': 'ke',
+  'و': 'va', 'یا': 'yA', 'اما': '?ammA', 'ولی': 'vali', 'اگر': '?agar', 'چون': 'Con', 'تا': 'tA', 'که': 'ke',
   // prepositions / postposition
   'از': '?az', 'به': 'be', 'با': 'bA', 'در': 'dar', 'بر': 'bar', 'برای': 'barAye', 'را': 'rA',
   // pronouns / determiners
