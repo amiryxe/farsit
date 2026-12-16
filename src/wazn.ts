@@ -163,6 +163,9 @@ export function shortWaznMatch(stem: string, free: readonly string[], start = 0)
 }
 
 /** Which dev-tuned margin governs a match: tanvin adverbs (کاملا) get their own, shared by all patterns. */
+/** Key of a pattern + ending pair (CoreData.waznOff). */
+export const offKey = (m: WaznMatch): string => m.wazn.name + '+' + m.suffix;
+
 export const marginKey = (m: WaznMatch): string => (m.suffix === 'ا' ? 'tanvin' : m.wazn.name);
 
 export function waznConstraints(m: WaznMatch, cs: Constraints): void {

@@ -8,7 +8,7 @@ import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
 import { tanvinReason, tanvinShape } from './tanvin';
 import { FUNCTION_WORDS } from './function-words';
-import { marginKey, matchWazn, shortWaznMatch, SHORT_WAZN_MARGINS, waznConstraints, type WaznMatch } from './wazn';
+import { marginKey, matchWazn, offKey, shortWaznMatch, SHORT_WAZN_MARGINS, waznConstraints, type WaznMatch } from './wazn';
 
 export interface Layers {
   diacritics?: boolean;
@@ -40,6 +40,8 @@ export interface CoreData {
   waznMargins: Readonly<Record<string, number>>;
   /** Skip wazn when the free decode of a one-segment word is fully familiar (no back-off) and this confident (log-prob per letter). */
   waznGate?: number;
+  /** Pattern + ending pairs ("تفعّل+ه") switched off: on the training words they almost never hold. */
+  waznOff?: readonly string[];
 }
 
 const ALL: Required<Layers> = { diacritics: true, morphology: true, wazn: true };
@@ -47,8 +49,11 @@ const ALL: Required<Layers> = { diacritics: true, morphology: true, wazn: true }
 export class Core {
   readonly model: Model;
 
+  private readonly waznOff: ReadonlySet<string>;
+
   constructor(readonly data: CoreData) {
     this.model = new Model(data.model);
+    this.waznOff = new Set(data.waznOff ?? []);
   }
 
   /** Pronounce one Persian word (letters + optional harakat + ZWNJ). `beam` is the Viterbi beam width. */
@@ -120,6 +125,7 @@ export class Core {
     if (short) matches.push(short);
     for (const m of matches) {
       if (m.suffix === 'ا') continue; // tanvin has its own rule
+      if (this.waznOff.has(offKey(m))) continue;
       const c2 = copy(cs);
       waznConstraints(m, c2);
       const r = this.model.decode(letters, toFilters(c2), beam);
