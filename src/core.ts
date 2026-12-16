@@ -3,6 +3,7 @@ import { addConstraint, toFilters, type Constraints } from './constraints';
 import { diacriticConstraints } from './diacritics';
 import { Model, type DecodeResult, type ModelData } from './model';
 import { morphologyConstraints, type AffixTable, type Segment } from './morphology';
+import { orthographicConstraints } from './orthography';
 import { normalize, splitDiacritics } from './normalize';
 import { render, type RenderOptions } from './render';
 import { tanvinReason, tanvinShape } from './tanvin';
@@ -64,6 +65,7 @@ export class Core {
     }
     let cs: Constraints = [];
     if (L.diacritics && hasMarks) diacriticConstraints(letters, marks, cs);
+    orthographicConstraints(letters, cs);
     const segments = L.morphology ? morphologyConstraints(letters, cs, this.data.affixes) : [{ text: letters, start: 0, kind: 'stem' as const }];
     const single = segments.length === 1;
 
@@ -173,6 +175,7 @@ export function constraintsFor(core: Core, word: string, layers: Layers = {}) {
   const { letters, marks } = splitDiacritics(word);
   const cs: Constraints = [];
   if (L.diacritics && marks.some(Boolean)) diacriticConstraints(letters, marks, cs);
+  orthographicConstraints(letters, cs);
   if (L.morphology) morphologyConstraints(letters, cs, core.data.affixes);
   return { letters, cs };
 }

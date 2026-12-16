@@ -56,6 +56,8 @@ export const WAZNS: readonly Wazn[] = [
   { name: 'فعّال', form: 'فعال', labels: ['*a', '**', 'A', '*'] },
   { name: 'افعل', form: 'افعل', labels: ['?a', '*', '*a', '*'] },
   { name: 'مفاعل', form: 'مفاعل', labels: ['ma', '*', 'A', '*e', '*'], brokenPlural: true },
+  // نتایج، وسایل: C + C + ا + ی + C, the ye carries the kasra (natāyej)
+  { name: 'فعایل', form: 'فعایل', labels: ['*a', '*', 'A', 'ye', '*'], brokenPlural: true },
   // bare فَعل (اصل، حتم، فور) is far too common to apply alone; it only anchors an implicit tanvin (اصلا → aslan)
   { name: 'فعل', form: 'فعل', labels: ['*a', '*', '*'], tanvinOnly: true, arabicOnly: true },
   { name: 'اعل', form: 'اعل', labels: ['?a', '*', '*'], tanvinOnly: true, arabicOnly: true },
@@ -78,7 +80,9 @@ const SUFFIXES: readonly { text: string; labels: readonly string[]; rootVowel: s
 ];
 
 const SLOTS = 'فعل';
-const rootValue = (ch: string): string | undefined => (ch === 'ع' ? '?' : CONSONANT[ch]);
+/** و is a consonant radical in hollow roots (تولد tavallod, تورم tavarrom), ع/ئ a glottal. */
+const rootValue = (ch: string): string | undefined =>
+  ch === 'ع' || ch === 'ئ' ? '?' : ch === 'و' ? 'v' : CONSONANT[ch];
 
 export interface WaznMatch { wazn: Wazn; root: string; suffix: string; labels: string[]; start: number }
 
@@ -112,6 +116,9 @@ export function matchWazn(stem: string, start = 0, enabled?: (w: Wazn) => boolea
         } else ok = false;
       }
       if (ok && wazn.arabicOnly && !/[ثحذصضطظعقغ]/.test(root)) ok = false;
+      // A و right after م is the hollow participle false friend (مونده، موعد، موتور), not a radical.
+      // Hollow verbal nouns (تولد، تورم) keep و as the first radical.
+      if (ok && form.startsWith('م') && root.startsWith('و')) ok = false;
       if (!ok || root.length !== [...form].filter((c) => SLOTS.includes(c)).length) continue;
       out.push({ wazn, root, suffix: suf.text, labels: [...labels, ...suf.labels], start });
     }
