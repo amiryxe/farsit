@@ -169,3 +169,16 @@ describe('conservative short-root wazn (no content-word list)', () => {
     expect(slugify('کتاب‌ها')).toBe('ketabha');
   });
 });
+
+describe('slug-only spelling rules (general sound patterns, not words)', () => {
+  it('ayi → ai and word-final eyn → ein in slugs only', () => {
+    expect(slugify('پاییز')).toBe('paiz');
+    expect(slugify('حسین')).toBe('hosein');
+    expect(transliterate('پاییز')).toBe('payiz');
+    expect(transliterate('حسین')).toBe('hoseyn');
+  });
+  it('is not applied to non-word-final eyn or to Latin pass-through text', () => {
+    expect(slugify('قیمت')).toBe('gheymat');
+    expect(slugify('Hoseyn Kayin')).toBe('hoseyn-kayin');
+  });
+});

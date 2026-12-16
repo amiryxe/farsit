@@ -21,7 +21,7 @@ Leave-one-out (all layers, one layer switched off):
 | wazn | 67.21 | -0.34 |
 | diacritics | 67.55 | 0.00 |
 
-Hand-written slug cases: **99/110**. Failing:
+Hand-written slug cases: **101/110** (slug-only rules ayi→ai and word-final eyn→ein fixed پاییز and حسین; transliterate() unchanged). Failing:
 
 - رشت → `resht` (want `rasht`)
 - قم → `gham` (want `ghom`)
@@ -30,8 +30,6 @@ Hand-written slug cases: **99/110**. Failing:
 - کردستان → `kardestan` (want `kordestan`)
 - سینما → `sinama` (want `sinema`)
 - انگلیسی → `engelisi` (want `englisi`)
-- پاییز → `payiz` (want `paiz`)
-- حسین → `hoseyn` (want `hosein`)
 - آموزش برنامه‌نویسی پایتون → `amuzesh-barnamenevisi-payatun` (want `amuzesh-barnamenevisi-paiton`)
 - خرید آنلاین → `kharid-anlin` (want `kharid-anlain`)
 

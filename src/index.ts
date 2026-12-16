@@ -74,15 +74,29 @@ function nextWord(toks: { text: string; persian: boolean }[], i: number): string
   return undefined;
 }
 
+/**
+ * Slug-only spelling, applied to Persian words (never to Latin pass-through text). Two general rules for
+ * how Iranian URLs conventionally write glide + vowel, expressed on the sound pattern, not on words:
+ *   ayi -> ai   (a vowel never needs a glide before i:  payiz -> paiz, sayer, zibayi -> zibai)
+ *   word-final eyn -> ein   (diphthong + n as the common "ein" ending: hoseyn -> hosein, beyn -> bein)
+ * transliterate() keeps the phonetic spelling.
+ */
+const slugWord = (w: string) => w.replace(/ayi/g, 'ai').replace(/eyn(?![a-z])/g, 'ein');
+
 /** Transliterate Persian text to Finglish. Non-Persian characters pass through (digits become ASCII). */
 export function transliterate(text: string, opt: TransliterateOptions = {}): string {
+  return render_(text, opt, false);
+}
+
+function render_(text: string, opt: TransliterateOptions, slug: boolean): string {
   let out = '';
   const toks = tokenize(text);
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (!t.persian) { out += t.text; continue; }
     const w = word(t.text, opt);
-    out += opt.ezafe !== false && ezafeOk(t.text, nextWord(toks, i), w) ? w + 'e' : w;
+    const o = slug ? slugWord(w) : w;
+    out += opt.ezafe !== false && ezafeOk(t.text, nextWord(toks, i), w) ? o + 'e' : o;
   }
   return out;
 }
@@ -92,7 +106,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Build a URL slug from Persian (or mixed) text. */
 export function slugify(text: string, opt: SlugifyOptions = {}): string {
   const { separator = '-', lowercase = true, maxLength, keepDigits = true } = opt;
-  let s = transliterate(text, opt).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  let s = render_(text, opt, true).normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   if (lowercase) s = s.toLowerCase();
   s = s.replace(keepDigits ? /[^A-Za-z0-9]+/g : /[^A-Za-z]+/g, ' ').trim().replace(/ +/g, separator);
   if (maxLength !== undefined && s.length > maxLength) {

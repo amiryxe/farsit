@@ -79,6 +79,8 @@ slugify('آموزش برنامه‌نویسی با تایپ‌اسکریپت', {
 slugify('نور خورشید', { longU: 'oo' });               // "noor-khorshid"
 ```
 
+Slugs follow two general spelling conventions on top of `transliterate` (which stays phonetic): `ayi` is written `ai` and a word-final `eyn` is written `ein` (`پاییز` → `paiz`, `حسین` → `hosein`; `transliterate` gives `payiz`, `hoseyn`). These are sound-pattern rules, not word lists.
+
 ### `explain(text, options?) → Explanation`
 Returns the normalised input, the output, and for each token its segments, the wazn match, tanvin and ezafe flags, and the per-letter labels with the constraints that produced them.
 
@@ -104,7 +106,7 @@ Measured on a held-out test split of 4,367 words whose stems never appear in tra
 |---|---|
 | exact match (cleaned refs) | **67.7 %** · 72.7 % frequency-weighted |
 | exact match (raw HomoRich refs) | 59.3 % · 65.5 % weighted |
-| hand-written slug cases | 99 / 110 |
+| hand-written slug cases | 101 / 110 |
 | speed (Node, Apple Silicon) | ~20 µs per unique word (~49k words/s); ~110–125k words/s on running text |
 | load | import ~2 ms, first call ~16–17 ms |
 | size | 146 KB gzip / 130 KB brotli (whole library + model) |
