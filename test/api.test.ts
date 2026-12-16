@@ -19,7 +19,8 @@ describe('implicit tanvin (structural, no word list)', () => {
     ['اتفاقا', 'ettefaghan'], ['احتمالا', 'ehtemalan'], ['مخصوصا', 'makhsusan'], ['معمولا', 'mamulan'], ['مجددا', 'mojaddadan'], ['تدریجا', 'tadrijan'], ['تقریبا', 'taghriban'], ['مستقیما', 'mostaghiman'], // derived
   ];
   // known misses of the model — tracked, not hidden
-  for (const [fa, en] of [['عمدتا', 'omdatan'], ['روش', 'ravesh'], ['رشت', 'rasht'], ['کاملا', 'kamelan'], ['برنده', 'barande'], ['باعث', 'baes']]) it.fails(`${fa} → ${en} (known miss)`, () => expect(transliterate(fa)).toBe(en));
+  for (const [fa, en] of [['عمدتا', 'omdatan'], ['برنده', 'barande']]) it(`${fa} → ${en} (fixed by the train+dev model)`, () => expect(transliterate(fa)).toBe(en));
+  for (const [fa, en] of [['روش', 'ravesh'], ['رشت', 'rasht'], ['کاملا', 'kamelan'], ['باعث', 'baes']]) it.fails(`${fa} → ${en} (known miss)`, () => expect(transliterate(fa)).toBe(en));
   for (const [fa, en] of yes) it(`${fa} → ${en}`, () => expect(transliterate(fa)).toBe(en));
   const no: [string, string][] = [['آقا', 'agha'], ['دنیا', 'donya'], ['صحرا', 'sahra'], ['تنها', 'tanha'], ['اینجا', 'inja'], ['آنجا', 'anja'], ['فردا', 'farda'], ['خدا', 'khoda'], ['ما', 'ma'], ['شما', 'shoma'], ['را', 'ra'],
     ['دریا', 'darya'], ['زیبا', 'ziba'], ['دانا', 'dana'], ['توانا', 'tavana'], ['بینا', 'bina'], ['آشنا', 'ashna'], ['چرا', 'chera'], ['کجا', 'koja'], ['حالا', 'hala'], ['بالا', 'bala'], ['پیدا', 'peyda'], ['هوا', 'hava'], ['صدا', 'seda'], ['سینما', 'sinama'], ['بیا', 'biya'],

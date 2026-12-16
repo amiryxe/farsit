@@ -34,7 +34,7 @@ export const DEFAULT_OPTIONS: LearnOptions = {
   minShift: 0.5,
   lambda: 0.5,
   smoothing: 'wb',
-  prune: 14,
+  prune: 15,
   q: 3,
   freqWeight: 2,
 };

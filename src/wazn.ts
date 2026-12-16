@@ -131,7 +131,7 @@ const SHORT_NISBA: Wazn = { name: 'فعّی', form: 'فعی', labels: ['*a|e|o',
 
 /** Fixed, conservative score caps for the conditional short-root proposals below. */
 export const SHORT_WAZN_MARGINS: Readonly<Record<string, number>> = {
-  'فَعْل/فِعْل/فُعْل': 0.5,
+  'فَعْل/فِعْل/فُعْل': 2,
   'فعّی': 1.5,
 };
 

@@ -17,7 +17,12 @@ const GATES = [-Infinity, -4, -3.6, -3.3, -3.1, -2.9, -2.7, -2.5, Infinity];
 const MARGINS = [0, 1, 2, 3, 4, 6, 9, 12, 16, 20, 30, 1e9];
 export const ok = (out: string, phon: string) => out === render(phon);
 
-export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFAULT_OPTIONS, log = false): CoreData {
+/**
+ * final: when given, the shipped n-gram/context model is re-learned on these entries
+ * (train + dev) after every dev decision (affixes, wazn margins, gate) was made with the
+ * train-only model. The decisions stay honest; the shipped model just sees more words.
+ */
+export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFAULT_OPTIONS, log = false, final?: Entry[]): CoreData {
   const model = learnModel(train, opt);
   const learned = learnAffixes(train);
   // keep an affix only if forcing it helps on dev (the corpus spells some pieces inconsistently)
@@ -100,7 +105,7 @@ export function buildData(train: Entry[], dev: Entry[], opt: LearnOptions = DEFA
   for (const [k, v] of margins) waznMargins[k] = v === 1e9 ? 99 : v;
   if (log) console.log(`wazn: ${rows.length} dev words match a pattern · on: ${[...margins].map(([k, v]) => `${k}≤${v === 1e9 ? '∞' : v}`).join(' ')} · gate ${gate} · dev hits ${cur}`);
   const wg = gate === Infinity ? {} : { waznGate: gate === -Infinity ? -1e9 : gate };
-  return { model, affixes, waznMargins, ...wg };
+  return { model: final ? learnModel(final, opt) : model, affixes, waznMargins, ...wg };
 }
 
 export function accuracy(core: Core, set: Entry[], layers: Layers = {}, beam?: number) {

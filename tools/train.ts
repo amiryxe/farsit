@@ -2,6 +2,8 @@
  * Offline training: lexicon → src/generated/data.ts
  *   1. statistical model on the train split
  *   2. wazn margins tuned on the dev split (a pattern ships only if it helps)
+ *   3. the shipped model is re-learned on train + dev with those decisions fixed
+ *      (prune 15 instead of 14 keeps the larger model inside the size budget)
  * Never touches the test split.
  */
 import { writeFileSync } from 'node:fs';
@@ -16,7 +18,7 @@ const train = all.filter((e) => splitOf(e.word) === 'train');
 const dev = all.filter((e) => splitOf(e.word) === 'dev');
 console.log(`lexicon ${all.length} · train ${train.length} · dev ${dev.length}`);
 
-const built = buildData(train, dev, DEFAULT_OPTIONS, true);
+const built = buildData(train, dev, DEFAULT_OPTIONS, true, [...train, ...dev]);
 const { model, affixes, waznMargins } = built;
 console.log(`model trained + dev-tuned in ${Date.now() - t0} ms · ${Object.keys(affixes).length} affixes`);
 writeFileSync('src/generated/data.ts',
