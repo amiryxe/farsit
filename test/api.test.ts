@@ -66,6 +66,14 @@ describe('diacritics', () => {
     expect(transliterate('مَلک')).toMatch(/^ma/);
   });
   it('tanvin', () => expect(transliterate('حتماً')).toMatch(/an$/));
+  it('a haraka before an unmarked ا / و / ی puts the vowel on that letter, never twice', () => {
+    for (const [fa, en] of [['مَاشین', 'mashin'], ['کِتَاب', 'ketab'], ['بَابَا', 'baba'], ['شِیر', 'shir'], ['دِید', 'did'],
+      ['نُور', 'nur'], ['رُوم', 'rum'], ['خُود', 'khod'], ['خُورشید', 'khorshid'], ['هُوم', 'hum']]) expect(transliterate(fa), fa).toBe(en);
+  });
+  it('…unless ا / و / ی is a consonant there', () => {
+    for (const [fa, en] of [['هَوَا', 'havaa'], ['سِیَاه', 'seyaah'], ['مِیَان', 'meyaan'], ['بَیَان', 'bayaan'], ['پَیَام', 'payaam'], ['قُوَّت', 'ghovvat']])
+      expect(transliterate(fa), fa).toBe(en);
+  });
 });
 
 describe('slugify', () => {
