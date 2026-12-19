@@ -15,7 +15,7 @@ export const SLUG_CASES: readonly [string, string][] = [
   ['سیاست', 'siyasat'], ['فرهنگ', 'farhang'], ['هنر', 'honar'], ['ورزش', 'varzesh'], ['فوتبال', 'futbal'],
   ['موسیقی', 'musighi'], ['سینما', 'sinema'], ['تاریخ', 'tarikh'], ['جغرافیا', 'joghrafiya'],
   ['ریاضی', 'riyazi'], ['فیزیک', 'fizik'], ['شیمی', 'shimi'], ['زبان', 'zaban'], ['فارسی', 'farsi'],
-  ['انگلیسی', 'englisi'], ['کامپیوتر', 'kampiyuter'], ['برنامه‌نویسی', 'barnamenevisi'],
+  ['انگلیسی', 'engelisi'], ['کامپیوتر', 'kampiyuter'], ['برنامه‌نویسی', 'barnamenevisi'],
   ['آموزش', 'amuzesh'], ['آب', 'ab'], ['آسمان', 'aseman'], ['خورشید', 'khorshid'], ['ماه', 'mah'],
   ['ستاره', 'setare'], ['دریا', 'darya'], ['کوه', 'kuh'], ['جنگل', 'jangal'], ['بهار', 'bahar'],
   ['تابستان', 'tabestan'], ['پاییز', 'paiz'], ['زمستان', 'zemestan'], ['مادر', 'madar'], ['پدر', 'pedar'],

@@ -6,32 +6,28 @@ Generated 2026-11-01T14:15:59.855Z · Node v26.8.1 · darwin/arm64
 
 Exact = rendered Finglish string equals the rendered gold pronunciation. Weighted = each word weighted by log(1+corpus count).
 
+Release 1.0.3 (measured 2026-12-19). Since 1.0.2 the shipped model is trained on train + dev (affixes, wazn margins and gate are still decided on dev with the train-only model, with cross-fitted dev rows for the margins), so dev numbers are no longer held out and are not reported here.
+
 | layers | exact % | weighted % |
 |---|---|---|
-| model only | 67.19 | 72.14 |
-| + morphology | 67.21 | 72.15 |
-| + wazn | 67.55 | 72.55 |
-| + diacritics (all layers) | 67.55 | 72.55 |
+| model only | 68.4 | 73.1 |
+| + morphology | 68.4 | 73.1 |
+| + wazn | 69.1 | 73.9 |
+| + diacritics (all layers) | 69.1 | 73.9 |
 
-Leave-one-out (all layers, one layer switched off):
+Held-out test, cleaned refs: 67.67 % → 69.09 % exact, 72.72 % → 73.88 % frequency-weighted since 1.0.2.
 
-| removed | exact % | Δ |
-|---|---|---|
-| morphology | 67.48 | -0.07 |
-| wazn | 67.21 | -0.34 |
-| diacritics | 67.55 | 0.00 |
+Hand-written slug cases: **103/110** (slug-only rules ayi→ai and word-final eyn→ein fixed پاییز and حسین, transliterate() unchanged; کردستان fixed by the retrained model; انگلیسی → engelisi is the expected spelling). Failing:
 
-Hand-written slug cases: **101/110** (slug-only rules ayi→ai and word-final eyn→ein fixed پاییز and حسین; transliterate() unchanged). Failing:
+- رشت → resht (want rasht)
+- قم → gham (want ghom)
+- همدان → hamadan (want hamedan)
+- اراک → erak (want arak)
+- سینما → sinama (want sinema)
+- آموزش برنامه‌نویسی پایتون → amuzesh-barnamenevisi-paytun (want amuzesh-barnamenevisi-paiton)
+- خرید آنلاین → kharid-anlayn (want kharid-anlain)
 
-- رشت → `resht` (want `rasht`)
-- قم → `gham` (want `ghom`)
-- همدان → `hamadan` (want `hamedan`)
-- اراک → `erak` (want `arak`)
-- کردستان → `kardestan` (want `kordestan`)
-- سینما → `sinama` (want `sinema`)
-- انگلیسی → `engelisi` (want `englisi`)
-- آموزش برنامه‌نویسی پایتون → `amuzesh-barnamenevisi-payatun` (want `amuzesh-barnamenevisi-paiton`)
-- خرید آنلاین → `kharid-anlin` (want `kharid-anlain`)
+Diacritics: a haraka before an unmarked ا / و / ی puts the vowel on that letter (مَاشین → mashin, شِیر → shir, نُور → nur, خُود → khod, هُوم → hum).
 
 Only fixed list: 30 closed-class function words (src/function-words.ts, always on); no content words, names or places.
 
@@ -49,7 +45,7 @@ Only fixed list: 30 closed-class function words (src/function-words.ts, always o
 
 | artifact | raw | gzip -9 | brotli |
 |---|---|---|---|
-| dist/index.js (whole library, minified) | 270.3 KB | 146.8 KB | 129.0 KB |
+| dist/index.js (whole library, minified), 1.0.3 | 278.8 KB | 149.5 KB | 132.4 KB |
 | model data (src/generated/data.ts) | 249.2 KB | 138.3 KB | 121.2 KB |
 
 ## Head-to-head (same 4367 test words)

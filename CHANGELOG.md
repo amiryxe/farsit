@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.0.3
+
+- Slug-only spelling rules: ayi → ai and word-final eyn → ein (پاییز → paiz, حسین → hosein); transliterate() unchanged.
+- The shipped model is trained on train + dev; affix, wazn-margin and gate decisions are still made on dev with the train-only model, and wazn margins are tuned on cross-fitted dev rows. Pattern + ending pairs that rarely hold on the training words (e.g. تفعّل + ه) are switched off.
+- Diacritics: a haraka before an unmarked ا / و / ی puts the vowel on that letter (مَاشین → mashin, شِیر → shir, نُور → nur, خُود → khod, هُوم → hum).
+- Held-out test: 67.67 % → 69.09 % exact, 72.72 % → 73.88 % frequency-weighted. Slug cases 99 → 103/110. Bundle 149.5 KB gzip. No API changes. No word lists.
+
+## Changes from PR #1 (included in 1.0.3)
 
 - Hollow و is a consonant radical in Arabic patterns (تورم → tavarrom), not when it sits right after م (مونده stays munde).
 - Broken-plural pattern فعایل (نتایج → natayej, فواید → favayed).
